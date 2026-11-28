@@ -95,7 +95,7 @@ variable {Ω : Type} [Nonempty Ω] {V : Type}
 namespace FinRV
 
 -- Boolean random variables use Mathlib's lattice operations: `B ⊔ C` is the union (`or`),
--- `B ⊓ C` the intersection (`and`), and `¬ᵣ B` the complement. `0`/`1` are `false`/`true`
+-- `B ⊓ C` the intersection (`and`), and `Bᶜ` the complement (`not`). `0`/`1` are `false`/`true`
 -- from Mathlib's `BooleanRing Bool`; do not use its `+`, which is `xor`.
 variable {A B : Bool}
 
@@ -108,13 +108,6 @@ variable {A B : Bool}
 -- NOTE: the following definitions of inequalities and operations
 -- are neccessary because the standard operators generate Prop whereas
 -- we need to generate random variables.
-
-/-- Negates a random variable -/
-@[simp] def not (B : FinRV Ω Bool) : FinRV Ω Bool :=
-  fun ω ↦ (B ω).not
-
-/-- Negates a random variable -/
-prefix:40 "¬ᵣ" => FinRV.not
 
 /-- Boolean random variable representing an quality condition -/
 @[simp] def eq [DecidableEq V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
@@ -222,10 +215,8 @@ theorem eq_sum_mul_indicatorEq (X : FinRV Ω W) (L : FinRV Ω (Fin k)) : X = ∑
 omit [Nonempty Ω] in
 theorem indicator_one : 𝕀 ∘ (1 : Ω → Bool) = (1 : Ω → W) := by ext; simp [𝕀, indicator]
 
-theorem sup_not_eq_one : B ⊔ (¬ᵣ B) = (1 : FinRV Ω Bool) := by ext ω; unfold FinRV.not; simp
-
-theorem indicator_add_indicator_not_eq_one : (𝕀∘B) + (𝕀∘(¬ᵣ B)) = (1 : FinRV Ω W) :=
-    by ext ω; unfold FinRV.not 𝕀 indicator Bool.not
+theorem indicator_add_indicator_compl_eq_one : (𝕀∘B) + (𝕀∘Bᶜ) = (1 : FinRV Ω W) :=
+    by ext ω; unfold 𝕀 indicator
        by_cases h : B ω <;> simp [h]
 
 variable {X Y: FinRV Ω W} {Xs : Fin k → FinRV Ω W}

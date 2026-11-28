@@ -8,27 +8,24 @@ variable {W : Type} [Field W] [LinearOrder W] [IsStrictOrderedRing W]
          [CharZero W] [Archimedean W]
 
 
--- TODO(naming): Mathlib states order lemmas in the `≤` / `<` direction and derives the `≥`
--- / `>` forms via `ge_iff_le`. Most statements in this file (`IsQuantile`, `probability_geq_of_mem_quantile`,
--- `mem_quantileLower_iff`, ...) are written with `≥`, which keeps them from matching Mathlib's
--- order lemmas by `rw`/`simp` and forces the `suffices ... from this` workarounds below.
--- Flagged once here rather than per declaration.
 namespace Statistic
 open Findist FinRV
 
+-- `V` is the value type of random variables; sections that need algebra on `V` add it locally
+variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {V : Type} [LinearOrder V]
 
-section Definition 
+section Definition
+
+variable (P : Findist W Ω) (X : FinRV Ω V) (α : W) (q : V)
 
 --def UnitI := {α : ℚ // 0 ≤ α ∧ α ≤ 1}
 
-variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {V : Type} [LinearOrder V]
-variable (P : Findist W Ω) (X Y : FinRV Ω V) (α : W) (q v : V)
 
 /-- Proof the `q` is an `α`-quantile of `X` --/
-def IsQuantile  : Prop := ℙ[X ≤ᵣ q // P ] ≥ α ∧ ℙ[X ≥ᵣ q // P] ≥ 1 - α
+def IsQuantile  : Prop := α ≤ ℙ[X ≤ᵣ q // P ] ∧ 1 - α ≤  ℙ[X ≥ᵣ q // P] 
 
 /-- Proof that `q` is a lower bound on the `α`-quantile of `X` --/
-def IsQuantileLower : Prop := ℙ[X ≥ᵣ q // P] ≥ 1 - α
+def IsQuantileLower : Prop := 1 - α ≤ ℙ[X ≥ᵣ q // P] 
 
 /-- Set of quantiles at a level `α`  --/
 def quantile : Set V := {q | IsQuantile P X α q}
@@ -42,14 +39,13 @@ def IsGreatestQuantile : Prop := IsGreatest (quantile P X α) q
 /-- Value `q` is minimum quantile at `α` of `X` and probability `P`  -/
 def IsLeastQuantile : Prop := IsLeast (quantile P X α) q
 
-
 @[to_dual (dont_translate := W)]
-def aboveQuantileSet (P : Findist W Ω) (X : FinRV Ω V) (α : Set.Ico (0:W) 1) : Finset V :=
+def aboveQuantileSet (α : Set.Ico (0:W) 1) : Finset V :=
   let 𝓧 := X.quarks
   𝓧.filter (fun t ↦ ℙ[X <ᵣ t // P] ≤ α.val)
 
 @[to_dual (dont_translate := W)]
-theorem aboveQuantileSet_nonempty (P : Findist W Ω) (X : FinRV Ω V) (α : Set.Ico (0:W) 1) : 
+theorem aboveQuantileSet_nonempty (α : Set.Ico (0:W) 1) :
     (aboveQuantileSet (Ω := Ω) P X α).Nonempty := by
     apply Finset.filter_nonempty_iff.mpr
     use X.minQuark
@@ -60,17 +56,18 @@ theorem aboveQuantileSet_nonempty (P : Findist W Ω) (X : FinRV Ω V) (α : Set.
       exact α.2.1 
       
 /-- Computes the maximum quantile value -/
-def maxQuantile (P : Findist W Ω) (X : FinRV Ω V) (α : Set.Ico (0:W) 1) : V :=
+@[to_dual (dont_translate := W)]
+def maxQuantile (α : Set.Ico (0:W) 1) : V :=
    let 𝓧 := X.quarks
    let 𝓢 := 𝓧.filter (fun t ↦ ℙ[X <ᵣ t // P] ≤ α.val)
    have h : 𝓢.Nonempty := aboveQuantileSet_nonempty P X α
    𝓢.max' h
 
-
 end Definition
 
-variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {V : Type} [LinearOrder V]
 variable {P : Findist W Ω} {X Y : FinRV Ω V} {α : W} {q v : V}
+
+section Basic
 
 theorem le_probability_leq_of_mem_quantile : q ∈ quantile P X α → ℙ[X ≤ᵣ q // P ] ≥ α := by simp_all [quantile, IsQuantile]
 
@@ -95,47 +92,37 @@ theorem probability_lt_of_mem_quantile (h : q ∈ quantile P X α) : ℙ[ X <ᵣ
      rewrite [probability_ge_eq_one_sub] at h1
      linarith
 
--- TODO(mathlib): this is `mem_quantile_iff.mpr`; consider dropping it.
-theorem mem_quantile_of_probability_geq (h1 : ℙ[X ≤ᵣ q // P] ≥ α) (h2 : ℙ[X ≥ᵣ q // P] ≥ 1 - α) : q ∈ quantile P X α :=
-    by simp_all [quantile, IsQuantile]
 
-theorem mem_quantile_of_probability_lt (h1 : ℙ[X ≤ᵣ q // P] ≥ α) (h2 : ℙ[X <ᵣ q // P] ≤ α) : q ∈ quantile P X α :=
-    by have h3 : ℙ[ X ≥ᵣ q // P] ≥ 1 - α := by rw [probability_ge_eq_one_sub]; linarith
-       exact mem_quantile_of_probability_geq h1 h3
-
--- TODO(mathlib): this is `mem_quantileLower_iff.mpr`; consider dropping it.
-theorem mem_quantileLower_of_probability_geq (h : ℙ[ X ≥ᵣ q // P] ≥ 1 - α) : q ∈ quantileLower P X α :=
-    by simp_all [quantileLower, IsQuantileLower]
+theorem mem_quantile_of_probability_lt (h1 : α ≤ ℙ[X ≤ᵣ q // P]) (h2 : ℙ[X <ᵣ q // P] ≤ α) : q ∈ quantile P X α :=
+    by have h3 : 1 - α ≤ ℙ[ X ≥ᵣ q // P] := by rw [probability_ge_eq_one_sub]; linarith
+       exact mem_quantile_iff.mpr ⟨h1, h3⟩
 
 theorem mem_quantileLower_of_probability_lt (h1 : ℙ[ X <ᵣ q // P] ≤ α) : q ∈ quantileLower P X α :=
     by have h2 : ℙ[X ≥ᵣ q // P] ≥ 1 - α := by rw [probability_ge_eq_one_sub]; linarith
-       exact mem_quantileLower_of_probability_geq  h2
+       exact mem_quantileLower_iff.mpr h2
 
 theorem IsQuantile.isQuantileLower : IsQuantile P X α v → IsQuantileLower P X α v :=
     by simp[IsQuantile, IsQuantileLower]
 
 theorem quantile_subset_quantileLower : quantile P X α ⊆ quantileLower P X α := fun _ => IsQuantile.isQuantileLower
 
-theorem isCofinalFor_quantileLower_of_le (hle : X ≤ Y) : IsCofinalFor (quantileLower P X α) (IsQuantileLower P Y α) := by
+/-- Monotonicity in random variable -/
+theorem isCofinalFor_quantileLower_of_le (hle : X ≤ Y) : IsCofinalFor (quantileLower P X α) (quantileLower P Y α) := by
   intro q₁ hvar₁
   have hq₁ := le_refl q₁
   exact ⟨q₁, hvar₁.trans (probability_ge_anti hle hq₁), hq₁⟩
 
-section Negation 
+end Basic 
 
--- negates the values, so they are in `W`
-variable {X : FinRV Ω W} {q : W}
+section Negation
+
+variable [AddCommGroup V] [IsOrderedAddMonoid V]
 
 theorem isQuantile_neg_iff : (IsQuantile P X α q) ↔ (IsQuantile P (-X) (1-α) (-q)) := by 
-  rw [IsQuantile, IsQuantile, probability_geq_eq_neg_leq_neg,probability_leq_eq_neg_geq_neg]
-  have hα : 1-(1-α) = α := by ring 
-  rewrite [hα]
-  constructor <;> exact fun a => a.symm
-  
+  rw [IsQuantile,IsQuantile,probability_geq_eq_neg_leq_neg, probability_leq_eq_neg_geq_neg, sub_sub_cancel] 
+  exact and_comm
+
 theorem mem_quantile_neg_iff : q ∈ quantile P X α ↔ (-q) ∈ quantile P (-X) (1-α) := isQuantile_neg_iff
-
-
-
 
 end Negation 
 
@@ -143,11 +130,6 @@ section Bounds
 
 
 end Bounds 
-
-
-section UpperLowerBounds
-
-end UpperLowerBounds
 
 
 section Transformations
@@ -195,9 +177,10 @@ theorem isCoinitialFor_quantile_comp_image_of_monotone (hm : Monotone f) : IsCoi
 
 end Transformations
 
--- adds a constant to the values, so they are in `W`
-variable {c : W} {X : FinRV Ω W} {q : W}
+section CashInvariance
 
+-- adds a constant to the values, which needs `+`, `•` and `1` on `V`
+variable [Field V] [IsStrictOrderedRing V] {c : V}
 
 theorem mem_quantileLower_add_const_iff : q ∈ quantileLower P X α ↔ (q+c) ∈ quantileLower P (X+c•1) α := by
   constructor
@@ -224,8 +207,7 @@ theorem quantileLower_add_const_eq_image : quantileLower P (X+c•1) α = (fun x
     rw [←ha.2]
     exact ha.1
 
+end CashInvariance
 
-    
-
-end Statistic  
+end Statistic
 

@@ -11,13 +11,11 @@ set_option linter.unusedSectionVars false
 variable {W : Type} [Field W] [LinearOrder W] [IsStrictOrderedRing W]
          [CharZero W] [Archimedean W]
 
-
 -- `to_dual` translates a lemma about `ℙ` only if its `relevant_arg` is translated. By default
 -- that is the first ordered type, the probability type `W`. The probability lemmas below set
 -- `(relevant_arg := V)` instead, so that proofs tagged `@[to_dual (dont_translate := W)]`
 -- (which keep the order on probabilities) still translate them. The linter flags each override.
-set_option linter.translateRelevantArg false
-
+set_option linter.translate.relevantArg false
 
 
 /-!
@@ -254,8 +252,10 @@ end Monotone
 
 section CashInvariance 
 
+
 -- adds a constant to the values, so they are in `W`
-variable (c : W) {X : FinRV Ω W} {x : W}
+variable (c : V) {X : FinRV Ω V} {x : V} [Field V] [IsStrictOrderedRing V]
+
 
 omit [FinEnum Ω] in 
 theorem leq_add_const : (X ≤ᵣ x) = (X + c•1 ≤ᵣ x + c) := by ext ω; simp
@@ -274,7 +274,8 @@ end CashInvariance
 section Negation 
 
 -- negates the values, so they are in `W`
-variable {X : FinRV Ω W} {x : W}
+variable {X : FinRV Ω V} {x : V}
+variable [AddCommGroup V] [IsOrderedAddMonoid V]
 
 theorem leq_eq_neg_geq_neg : (X ≤ᵣ x) = (-X ≥ᵣ -x) := by ext ω; simp
 
@@ -299,35 +300,38 @@ section Probability
 namespace Findist
 open FinRV
 
+-- V random variable value type
+-- W probability distribution type
 variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {P : Findist W Ω} {A B C : FinRV Ω Bool}
 variable {V : Type} [LinearOrder V] {X Y : FinRV Ω V} {t t₁ t₂ : V}
 
 
-theorem probability_add_probability_not : ℙ[B // P] + ℙ[¬ᵣB // P] = 1 := 
-    by rw [probability_eq_expect_indicator, probability_eq_expect_indicator, ←expect_add, indicator_add_indicator_not_eq_one]
-       exact expect_one 
+theorem probability_add_probability_compl : ℙ[B // P] + ℙ[Bᶜ // P] = 1 :=
+    by rw [probability_eq_expect_indicator, probability_eq_expect_indicator, ←expect_add, indicator_add_indicator_compl_eq_one]
+       exact expect_one
 
-theorem probability_not : ℙ[¬ᵣB // P] = 1 - ℙ[B // P] :=
-    by rw [←probability_add_probability_not (P:=P) (B:=B)]; ring 
+theorem probability_compl_eq_one_sub : ℙ[Bᶜ // P] = 1 - ℙ[B // P] :=
+    by rw [←probability_add_probability_compl (P:=P) (B:=B)]; ring
 
-@[to_dual geq_sup_lt]
 theorem _root_.FinRV.leq_sup_gt : (X ≤ᵣ t) ⊔ (X >ᵣ t) = 1 := by
   ext ω; simpa [FinRV.leq, FinRV.gt] using le_or_gt (X ω) t
 
-@[to_dual (relevant_arg := V) probability_ge_lt_one]
+theorem _root_.FinRV.geq_sup_gt : (X <ᵣ t) ⊔ (X ≥ᵣ t) = 1 := by
+  ext ω; simpa [FinRV.lt, FinRV.geq] using lt_or_ge (X ω) t
+
+
+-- `to_dual` translates `ᶜ` to the co-Heyting `￢`, which does not type-check on `FinRV Ω Bool`,
+-- so lemmas whose statement or proof mentions `ᶜ` are written in both directions by hand.
+theorem _root_.FinRV.gt_eq_compl_leq : (X >ᵣ t) = (X ≤ᵣ t)ᶜ := by ext ω; simp [← not_le]
+
+theorem _root_.FinRV.lt_eq_compl_geq : (X <ᵣ t) = (X ≥ᵣ t)ᶜ := by ext ω; simp [← not_le]
+
 theorem probability_le_gt_one : ℙ[X ≤ᵣ t // P] + ℙ[X >ᵣ t // P] = 1 := by
-  rw [probability_eq_expect_indicator, probability_eq_expect_indicator, ←expect_add]
-  have h : (𝕀 ∘ (X ≤ᵣ t)) + (𝕀 ∘ (X >ᵣ t)) = (1 : FinRV Ω W) := by
-    ext ω
-    unfold FinRV.leq FinRV.gt
-    simp [𝕀, indicator]
-    by_cases h1 : X ω ≤ t
-    · have h2 : ¬ (X ω > t) := not_lt_of_ge h1
-      simp [h1, h2]
-    · have h3 : X ω > t := lt_of_not_ge h1
-      simp [h1, h3]
-  rw [h]
-  exact expect_one
+  rw [gt_eq_compl_leq]; exact probability_add_probability_compl
+
+@[to_dual existing (relevant_arg := V) probability_le_gt_one]
+theorem probability_ge_lt_one : ℙ[X ≥ᵣ t // P] + ℙ[X <ᵣ t // P] = 1 := by
+  rw [lt_eq_compl_geq]; exact probability_add_probability_compl
 
 theorem probability_lt_ge_one : ℙ[X <ᵣ t // P] + ℙ[X ≥ᵣ t // P] = 1 := 
   (add_comm _ _).trans probability_ge_lt_one
@@ -453,7 +457,8 @@ end Monotone
 section CashInvariance 
 
 -- adds a constant to the values, so they are in `W`
-variable (c : W) {X : FinRV Ω W} {x : W}
+variable (c : V) {X : FinRV Ω V} {x : V} 
+variable [Field V] [IsStrictOrderedRing V]
 
 theorem probability_leq_add_const : ℙ[X ≤ᵣ x // P] = ℙ[X + c•1 ≤ᵣ x + c // P] := probability_congr (leq_add_const c)
 
@@ -468,7 +473,8 @@ end CashInvariance
 section Negation 
 
 -- negates the values, so they are in `W`
-variable {X : FinRV Ω W} {x : W}
+variable {X : FinRV Ω V} {x : V}
+variable [AddCommGroup V] [IsOrderedAddMonoid V]
 
 theorem probability_leq_eq_neg_geq_neg :  ℙ[X ≤ᵣ x // P] = ℙ[-X ≥ᵣ -x // P] := by rw [leq_eq_neg_geq_neg]
 

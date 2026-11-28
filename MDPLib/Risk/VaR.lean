@@ -13,7 +13,6 @@ namespace Risk
 open Findist FinRV Statistic
 
 variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {V : Type} [LinearOrder V]
-variable {P : Findist W Ω} {X Y : FinRV Ω V} {t t₁ t₂ : V}
 
 def IsRiskLevel (α : W) : Prop := 0 ≤ α ∧ α < 1
 
@@ -22,13 +21,17 @@ def RiskLevel (W : Type) [Field W] [LinearOrder W] [IsStrictOrderedRing W] := { 
 --instance instCoeRiskUnit : Coe RiskLevel UnitI where
 --  coe := fun ⟨v,c⟩ => ⟨v, ⟨c.1, le_of_lt c.2⟩ ⟩
 
+section Definition
+
+variable (P : Findist W Ω) (X : FinRV Ω V) (α : RiskLevel W) (v : V)
+
 -- possibly duplicated in a quantile definition
-def finVaRSet (P : Findist W Ω) (X : FinRV Ω V) (α : RiskLevel W) : Finset V :=
+def finVaRSet : Finset V :=
   let 𝓧 := X.quarks
   𝓧.filter (fun t ↦ ℙ[X <ᵣ t // P] ≤ α.val)
 
 -- possibly duplicated in a quantile definition
-theorem finVaRSet_nonempty (P : Findist W Ω) (X : FinRV Ω V) (α : RiskLevel W) : (finVaRSet (Ω := Ω) P X α).Nonempty := by
+theorem finVaRSet_nonempty : (finVaRSet (Ω := Ω) P X α).Nonempty := by
     apply Finset.filter_nonempty_iff.mpr
     use X.minQuark
     constructor
@@ -39,14 +42,23 @@ theorem finVaRSet_nonempty (P : Findist W Ω) (X : FinRV Ω V) (α : RiskLevel W
 
 /-- Value-at-Risk of X at level α: VaR_α(X) = min { t ∈ X(Ω) | P[X ≤ t] ≥ α }.
     If we assume 0 ≤ α < 1, then the "else 0" branch is never used. -/
-def finVaR (P : Findist W Ω) (X : FinRV Ω V) (α : RiskLevel W) : V :=
+def finVaR : V :=
    let 𝓧 := X.quarks
    let 𝓢 := 𝓧.filter (fun t ↦ ℙ[X <ᵣ t // P] ≤ α.val)
    have h : 𝓢.Nonempty := finVaRSet_nonempty P X α
    𝓢.max' h
 
-variable {α : RiskLevel W}
+notation "VaR[" X "//" P ", " α "]" => finVaR P X α
 
+/-- Value `v` is the Value at Risk at `α` of `X` and probability `P`  -/
+def IsVaRQuantile : Prop := IsGreatest (quantile P X α.val) v
+
+/-- A simpler, equivalent definition of Value at Risk  -/
+def IsVaR : Prop := IsGreatest (quantileLower P X α.val) v
+
+end Definition
+
+variable {P : Findist W Ω} {X Y : FinRV Ω V} {α : RiskLevel W} {v v₁ v₂ : V}
 
 theorem finVaR_spec : ℙ[X <ᵣ (finVaR P X α) // P] ≤ α.val ∧ α.val < ℙ[X ≤ᵣ (finVaR P X α) // P]  := by
     constructor
@@ -62,21 +74,7 @@ theorem finVaR_spec : ℙ[X <ᵣ (finVaR P X α) // P] ≤ α.val ∧ α.val < �
         rw [hqp] at hg 
         have h2: q ∈ 𝓢 := Finset.mem_filter.mpr ⟨hqin, hg⟩
         exact Finset.le_max' 𝓢 q h2 
-      exact not_le_of_gt hqgt hqt 
-
-notation "VaR[" X "//" P ", " α "]" => finVaR P X α
-
-variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {V : Type} [LinearOrder V]
-variable (P : Findist W Ω) (X Y : FinRV Ω V) (α : RiskLevel W) (q v : V)
-
-/-- Value `v` is the Value at Risk at `α` of `X` and probability `P`  -/
-def IsVaRQuantile : Prop := IsGreatest (quantile P X α.val) v
-
-/-- A simpler, equivalent definition of Value at Risk  -/
-def IsVaR : Prop := IsGreatest (quantileLower P X α.val) v
-
-variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {V : Type} [LinearOrder V]
-variable {P : Findist W Ω} {X Y : FinRV Ω V} {α : RiskLevel W} {q v q₁ q₂ : V}
+      exact not_le_of_gt hqgt hqt
 
 theorem isVaR_iff : IsVaR P X α v ↔ (ℙ[X <ᵣ v // P] ≤ α.val ∧ α.val < ℙ[X ≤ᵣ v // P]) :=
   by constructor
@@ -96,7 +94,7 @@ theorem isVaR_iff : IsVaR P X α v ↔ (ℙ[X <ᵣ v // P] ≤ α.val ∧ α.val
      · intro h
        constructor
        · exact mem_quantileLower_of_probability_lt h.1
-       · by_contra! hc
+       · by_contra hc
          simp [upperBounds] at hc
          obtain ⟨q, hq⟩ := hc
          have hu : ℙ[X ≤ᵣ v // P] ≤ α.val :=
@@ -156,7 +154,7 @@ theorem isVaRQuantile_iff : IsVaRQuantile P X α v ↔ (ℙ[X <ᵣ v // P] ≤ �
 
 section VaR_properties
 
-variable {P : Findist W Ω} {X Y : FinRV Ω V} {q q₁ v₁ v₂ : V} {α : RiskLevel W} {f : V → V}
+variable {f : V → V}
 
 
 theorem IsVaR.le_of_le : X ≤ Y → IsVaR P X α v₁ → IsVaR P Y α v₂ → v₁ ≤ v₂ :=
@@ -178,8 +176,8 @@ theorem finVaR_comp_of_strictMono (hm : StrictMono f) : VaR[f ∘ X // P, α] = 
 
 section CashInvariance
 
--- adds or multiplies constants to the values, so they are in `W`
-variable {X : FinRV Ω W} {v c : W}
+-- adds or multiplies constants to the values, which needs a field structure on `V`
+variable [Field V] [IsStrictOrderedRing V] {c : V}
 
 -- TODO(mathlib): literal alias of `add_left_strictMono` -- use the Mathlib name at call sites.
 theorem const_monotone_univ : StrictMono (fun x ↦ x + c)  := add_left_strictMono

@@ -1,6 +1,7 @@
 name = "mdplib"
 version = "0.1.0"
 defaultTargets = ["mdplib"]
+allowNonModules = true
 
 [[lean_lib]]
 name = "MDPLib"

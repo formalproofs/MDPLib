@@ -14,6 +14,11 @@ open Findist FinRV Statistic
 
 variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {V : Type} [LinearOrder V]
 
+-- TODO(mathlib): `RiskLevel W` is definitionally `Set.Ico (0:W) 1` (checked by `rfl`), the type
+-- Quantile.lean uses for `α`. With `abbrev RiskLevel (W) := Set.Ico (0:W) 1`, `finVaRSet`,
+-- `finVaRSet_nonempty` and `finVaR` below are `Statistic.aboveQuantileSet`,
+-- `aboveQuantileSet_nonempty` and `maxQuantile` (each checked by `rfl`) and can become aliases.
+-- MDPLibTest's `by unfold IsRiskLevel; norm_num` would become `⟨1/2, by norm_num, by norm_num⟩`.
 def IsRiskLevel (α : W) : Prop := 0 ≤ α ∧ α < 1
 
 def RiskLevel (W : Type) [Field W] [LinearOrder W] [IsStrictOrderedRing W] := { α : W // IsRiskLevel α}
@@ -25,6 +30,9 @@ section Definition
 
 variable (P : Findist W Ω) (X : FinRV Ω V) (α : RiskLevel W) (v : V)
 
+-- TODO(naming): the `fin` prefix of `finVaRSet`/`finVaR` is ad hoc (it reads like `Fin`); per the
+-- TODO(mathlib) above, alias them to `aboveQuantileSet`/`maxQuantile` and name the VaR function
+-- after the concept (e.g. `valueAtRisk`), keeping the `VaR[…]` notation.
 -- possibly duplicated in a quantile definition
 def finVaRSet : Finset V :=
   let 𝓧 := X.quarks
@@ -122,6 +130,8 @@ theorem IsVaR.isQuantile : IsVaR P X α v → IsQuantile P X α.val v := by
     · exact IsVaR.isQuantileLower h
 
 -- TODO: this should be in quantile.lean but it depends on VaR
+-- TODO(naming): `quantile_nonempty` and the two `isCofinalFor_quantile*` lemmas below are quantile
+-- facts declared in `Risk`; their home is `Statistic` (taking `α ∈ Set.Ico 0 1`).
 theorem quantile_nonempty : (quantile P X α.val).Nonempty :=
   Set.nonempty_def.mpr ⟨ VaR[X// P,α], isVaR_finVaR  |> IsVaR.isQuantile ⟩
 

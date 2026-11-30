@@ -34,10 +34,8 @@ def quantile : Set V := {q | IsQuantile P X α q}
 def quantileLower : Set V := {q | IsQuantileLower P X α q}
 
 /-- Value `q` is maximum quantile at `α` of `X` and probability `P`  -/
+@[to_dual (dont_translate := W) /-- Value `q` is minimum quantile at `α` of `X` and probability `P`  -/]
 def IsGreatestQuantile : Prop := IsGreatest (quantile P X α) q
-
-/-- Value `q` is minimum quantile at `α` of `X` and probability `P`  -/
-def IsLeastQuantile : Prop := IsLeast (quantile P X α) q
 
 @[to_dual (dont_translate := W)]
 def aboveQuantileSet (α : Set.Ico (0:W) 1) : Finset V :=
@@ -67,6 +65,16 @@ end Definition
 
 variable {P : Findist W Ω} {X Y : FinRV Ω V} {α : W} {q v : V}
 
+-- TODO(naming): two family-wide issues in this section.
+--  * Statements use `≥` (`le_probability_leq_of_mem_quantile`, `probability_geq_of_mem_quantile`,
+--    `mem_quantile_iff`, `mem_quantileLower_iff`) although `IsQuantile`/`IsQuantileLower` are now
+--    stated with `≤`; Mathlib style is `α ≤ ℙ[...]`, which also removes the `suffices … from this`
+--    workarounds in the proofs.
+--  * Names drop the relation when a probability is compared with `α`: `probability_lt_of_mem_quantile`
+--    (`ℙ[X <ᵣ q] ≤ α`), `probability_geq_of_mem_quantile` (`1 - α ≤ ℙ[X ≥ᵣ q]`),
+--    `mem_quantile(Lower)_of_probability_lt`, `mem_quantileLower_iff_probability_lt`. Mathlib-style:
+--    `probability_lt_le_of_mem_quantile`, `one_sub_le_probability_geq_of_mem_quantile`,
+--    `mem_quantile_of_probability_lt_le`, … -- as `le_probability_leq_of_mem_quantile` already does.
 section Basic
 
 theorem le_probability_leq_of_mem_quantile : q ∈ quantile P X α → ℙ[X ≤ᵣ q // P ] ≥ α := by simp_all [quantile, IsQuantile]
@@ -132,6 +140,10 @@ section Bounds
 end Bounds 
 
 
+-- TODO(naming): Basic.lean puts monotone-transformation lemmas in the hypothesis' namespace
+-- (`Monotone.probability_le`, `StrictMono.probability_ge`); this section (and VaR's
+-- `finVaR_comp_of_strictMono`) uses an `_of_monotone` suffix. Pick one; the namespace form allows
+-- `hm.mem_quantile_comp h`.
 section Transformations
 
 variable {f : V → V}

@@ -39,7 +39,9 @@ abbrev Delta (W : Type) [Field W] [LinearOrder W] [IsStrictOrderedRing W] (Ω : 
 abbrev Δ (W : Type) [Field W] [LinearOrder W] [IsStrictOrderedRing W] (Ω : Type) [FinEnum Ω] : Type := Delta W Ω
 
 /-- Dirac (point mass) distribution concentrated at `ω₀`. -/
--- NOTE(mathlib): `p` here is `Pi.single ω₀ 1`; cf. `StdSimplex.single` / `single_mem_stdSimplex`.
+-- NOTE(mathlib): `p` here is `Pi.single ω₀ 1`; cf. `Convexity.StdSimplex.single`
+-- (`Mathlib/Geometry/Convex/ConvexSpace/Defs.lean:137`). The plain-function
+-- `single_mem_stdSimplex` is deprecated since 2026-08-29 in favour of it.
 def dirac {Ω : Type} [FinEnum Ω] (ω₀ : Ω) : Findist W Ω where
     p    := fun ω => if ω = ω₀ then 1 else 0
     sum_eq_one := by simp [dotProduct]
@@ -99,6 +101,10 @@ namespace FinRV
 -- from Mathlib's `BooleanRing Bool`; do not use its `+`, which is `xor`.
 variable {A B : Bool}
 
+-- TODO(naming): these four are facts about `Bool`, not `FinRV`. `one_eq_true`/`zero_eq_false`
+-- duplicate Mathlib's `Bool.one_eq_true`/`Bool.zero_eq_false` (`Mathlib/Algebra/Ring/BooleanRing.lean:571,569`);
+-- `Bool.sup_eq_bor`/`Bool.inf_eq_band` (`Mathlib/Order/BooleanAlgebra/Defs.lean:138,140`) are the
+-- unapplied forms of `sup_eq_or`/`inf_eq_and`.
 @[simp] theorem one_eq_true : (1:Bool) = true := rfl
 @[simp] theorem zero_eq_false : (0:Bool) = false := rfl
 @[simp] theorem sup_eq_or : A ⊔ B = (A || B) := rfl
@@ -125,14 +131,15 @@ infix:50 "=ᵣ" => FinRV.eq
 infix:50 "=ᵢ" => FinRV.indicatorEq
 
 /-- Boolean random variable represening Y ≤ y inequality -/
-@[simp] def leq [LE V] [DecidableLE V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
+@[to_dual (attr := simp) geq /-- Boolean random variable representing the `Y ≥ y` inequality -/]
+def leq [LE V] [DecidableLE V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
   (fun ω ↦ Y ω ≤ y)
 
 /-- Boolean random variable represening Y ≤ y inequality -/
 infix:50 "≤ᵣ" => FinRV.leq
 
 /-- Boolean random variable represening Y ≤ y inequality -/
-@[simp] 
+@[to_dual (attr := simp) gt /-- Boolean random variable representing the `Y > y` inequality -/]
 def lt [LT V] [DecidableLT V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
   (fun ω ↦ Y ω < y)
 
@@ -140,16 +147,7 @@ def lt [LT V] [DecidableLT V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
 infix:50 "<ᵣ" => FinRV.lt
 
 /-- Boolean random variable represening Y ≤ y inequality -/
-@[simp, to_dual existing leq] 
-def geq [LE V] [DecidableLE V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
-  (fun ω ↦ Y ω ≥ y)
-
-/-- Boolean random variable represening Y ≤ y inequality -/
 infix:50 "≥ᵣ" => FinRV.geq
-
-/-- Boolean random variable represening Y > y inequality -/
-@[simp, to_dual existing lt] def gt [LT V] [DecidableLT V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
-  fun ω ↦ Y ω > y
 
 /-- Boolean random variable represening Y > y inequality -/
 infix:50 ">ᵣ" => FinRV.gt
@@ -157,12 +155,17 @@ infix:50 ">ᵣ" => FinRV.gt
 --instance instCoeFinRV_Fun : Coe (FinRV Ω V) (Ω → V) where 
 --  coe a := a
 
+-- TODO(naming): the name gives only the LHS and the statement uses `.succ`; cf. Mathlib
+-- `Nat.le_succ_iff`. Suggest stating it with `m + 1` as `leq_add_one_eq_leq_sup_eq`
+-- (`(D ≤ᵣ m + 1) = (D ≤ᵣ m) ⊔ (D =ᵣ m + 1)`).
 /-- Equivalence when adding an element to integer comparison. -/
 theorem leq_sup_eq_succ (D : FinRV Ω ℕ) (m : ℕ) : ((D ≤ᵣ m) ⊔ (D =ᵣ m.succ)) = (D ≤ᵣ m.succ) := by
   funext x
   simp only [Pi.sup_apply, FinRV.leq, FinRV.eq, sup_eq_or]
   by_cases h₁ : D x ≤ m <;> by_cases h₂ : D x = m + 1 <;> simp [h₁, h₂] <;> omega
 
+-- TODO(mathlib): `preimage f t` is definitionally `f ⁻¹' {t}` (checked by `rfl`) and has no uses;
+-- drop it in favour of Mathlib's `Set.preimage`.
 /-- Defines a preimage of an RV. This is a set with a decidable membership. -/
 def preimage (f : FinRV Ω V) : V → Set Ω :=
   fun t => { m : Ω | f m  = t}
@@ -179,6 +182,9 @@ end FinRV
 
 namespace FinRV
 
+-- NOTE(mathlib): kept on purpose, audited 2026-11-30. Mathlib's `Set.indicator` is noncomputable
+-- (`#eval` at `ℚ` fails with "depends on 'Set.indicator', which is 'noncomputable'"), and neither
+-- `cond b 1 0` nor `(b.toNat : W)` is definitionally equal to this, so switching gains no API.
 /-- Boolean indicator function -/
 def indicator {W : Type} [Zero W] [One W] (cond : Bool) : W := cond.rec 0 1
 
@@ -221,6 +227,9 @@ theorem indicator_add_indicator_compl_eq_one : (𝕀∘B) + (𝕀∘Bᶜ) = (1 :
 
 variable {X Y: FinRV Ω W} {Xs : Fin k → FinRV Ω W}
 
+-- TODO(naming): ad-hoc `rv_` prefix in these two (unused) lemmas. `rv_le_abs` is Mathlib's
+-- `le_abs_self` at the Pi type; `rv_prod_sum_additive` (`prod` means `∏` in Mathlib, and
+-- `additive` is not a statement word) is `(Finset.mul_sum ..).symm`. Drop both.
 theorem rv_le_abs : X ≤ abs ∘ X := le_abs_self X
 
 theorem rv_prod_sum_additive  : ∑ i, Y * (Xs i) = Y * (∑ i, Xs i) := Eq.symm (Finset.mul_sum Finset.univ Xs Y)

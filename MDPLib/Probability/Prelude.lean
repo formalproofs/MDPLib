@@ -14,12 +14,16 @@ variable {W : Type} [Field W] [LinearOrder W] [IsStrictOrderedRing W]
          [CharZero W] [Archimedean W]
 
 
+-- TODO(mathlib): `IsProb p` is definitionally `p ∈ Set.Icc (0:W) 1` (checked by `rfl`); stating it as
+-- that membership gives Mathlib's interval API: `IsProb.one_sub` is `Set.Icc.one_sub_mem`
+-- (`Mathlib/Algebra/Order/Interval/Set/Instances.lean:183`, verified), and for the combo lemmas below
+-- cf. `Convex.min_le_combo` / `Convex.combo_le_max` (`Mathlib/Analysis/Convex/Segment.lean:502,506`).
+-- `unitInterval` is not an option: it is `Set ℝ` only (`Mathlib/Topology/UnitInterval.lean:31`).
 /-- states that p is a valid probability value -/
 @[simp]
 abbrev IsProb (p : W) : Prop := 0 ≤ p ∧ p ≤ 1
 
 ----------------- Section: Basic Probability -----------------------------------------------
-
 
 namespace IsProb
 
@@ -36,6 +40,9 @@ theorem inv_one_sub_nonneg (hp : IsProb p) : 0 ≤ (1-p)⁻¹ := by
 
 -- NOTE: could use Convex.min_le_combo, ..., but that just comlicates the argument
 
+-- TODO(naming): in this family `_of_ge` names a hypothesis written `y ≤ x`, and `self` does not say
+-- which argument; cf. Mathlib `Convex.min_le_combo` / `combo_le_max`. Suggest `left_le_combo_of_le`,
+-- `right_le_combo_of_le`, `combo_le_left_of_le`, `combo_le_right_of_le`.
 theorem self_le_combo_of_le (hp : IsProb p) (h : x ≤ y) : x ≤ p * x + (1-p) * y := by
         have h2 := mul_le_mul_of_nonneg_left h hp.one_sub.1
         linarith
@@ -60,6 +67,12 @@ section FunctionalAnalysis
 
 end FunctionalAnalysis
 
+-- TODO(naming): Mathlib's own `dotProduct` lemmas live in the root namespace (`dotProduct_comm`,
+-- `dotProduct_smul`, `Mathlib/Data/Matrix/Mul.lean:89,263`, before its `namespace Matrix` at `:303`),
+-- but these project lemmas are declared in Mathlib's `Matrix` namespace, and `const_mul_eq_smul` /
+-- `abs_mul_of_nonneg` below (and `exists_pos_of_dotProduct_pos` in Basic.lean) in `_root_`. None
+-- clashes today; move them into a project namespace (like `MDPLib.List.finIdxOf`) so a future
+-- Mathlib lemma of the same name cannot collide.
 section dotProduct
 namespace Matrix
 
@@ -102,9 +115,10 @@ theorem abs_dotProduct_le_dotProduct_abs (p x : Ω → W) (hp : ∀ i, 0 ≤ p i
     _ = ∑ i, p i * |x i| := Finset.sum_congr rfl (fun i _ => abs_mul_of_nonneg (hp i))
     _ = p ⬝ᵥ fun i => |x i| := rfl
 
--- NOTE(mathlib): general Jensen is now available as `Findist.exp_convexOn_le`
+-- NOTE(mathlib): general Jensen is now available as `Findist.expect_convexOn_le`
 -- (`MDPLib/Probability/Convexity.lean`), for any convex `f` and any distribution. This lemma
--- does NOT follow from it directly: Mathlib has no `convexOn_abs` (zero occurrences repo-wide),
+-- does NOT follow from it directly: Mathlib has no `convexOn_abs` (zero occurrences repo-wide,
+-- re-checked 2026-11-30),
 -- so folding it in would first require proving `ConvexOn W Set.univ abs`. Keep it as is.
 theorem abs_dotProduct_le_dotProduct_abs_uniform (x : Fin n → W) (hn : 0 < n) :
     |(fun _ : Fin n => (1 : W) / n) ⬝ᵥ x| ≤ (fun _ : Fin n => (1 : W) / n) ⬝ᵥ fun i => |x i| := by

@@ -42,6 +42,8 @@ structure MDP (W : Type) [Field W] [LinearOrder W] [IsStrictOrderedRing W] : Typ
 
 variable (M : MDP W)
 
+-- TODO(mathlib): `maxS`/`maxA` are unused. Given `NeZero M.S` (from `S_pos`), `maxS` is
+-- definitionally `(⊤ : Fin M.S)` (`Mathlib/Order/Fin/Basic.lean:65`, checked by `rfl`); same for `maxA`.
 def MDP.maxS : Fin M.S := ⟨M.S-1, by simp [M.S_pos]⟩
 def MDP.maxA : Fin M.A := ⟨M.A-1, by simp [M.A_pos]⟩
 
@@ -69,6 +71,12 @@ end Definitions
 
 variable {M : MDP W}
 
+-- TODO(naming): from here on ~20 lemmas/defs live in the root namespace (`numHist_zero`,
+-- `length_foll`, `length_foll_pos`, `isPrefix`, `histories`, `tupleToHistEmbedding`,
+-- `stateToHistEmbedding`, `mem_historiesHorizon`, `leftInverse_idxToHist_histToIdx`, …). Mathlib
+-- style puts them in their subject's namespace (`MDP.numHist_zero`, `Hist.length_foll`,
+-- `Hist.isPrefix`, `Hist.histories`, …) so dot notation works and generic names cannot clash
+-- (no clash with Mathlib today).
 section Histories
 
 /-- Represents a history. The state is type ℕ and action is type ℕ. -/
@@ -84,7 +92,7 @@ section Histories
 -- natural shape for them.
 --
 -- This is the one place where Mathlib's `Finsupp` would genuinely be the right model -- but it
--- is noncomputable (see the long NOTE at the top of `MDPLib/Probability/Defs.lean`). Three
+-- is noncomputable (see the `StdSimplex` NOTE in `MDPLib/Probability/notes.lean`). Three
 -- options when the time comes, deliberately not decided here:
 --   (a) a library-local `support : Finset Ω` + `toFun` structure. `Finsupp.mk`, `.support` and
 --       `Finsupp.sum` ARE computable -- it is `onFinset`/`single`/`+`/`•` that are not -- so a
@@ -109,6 +117,8 @@ def MDP.HistOfLength (M : MDP W) (t : ℕ) := {h : Hist M // h.length = t}
 
 -- TODO: We should prove that HistOfLength is a Fintype in order to be able to perform operations on it
 
+-- TODO(naming): Mathlib style writes `1 ≤ m.length` rather than `m.length ≥ 1` (here) and
+-- `0 < (h.foll a s).length` rather than `> 0` (`length_foll_pos`).
 /-- Nonempty histories -/
 abbrev HistNonempty (M : MDP W) := {m : Hist M // m.length ≥ 1}
 
@@ -126,6 +136,12 @@ theorem numHist_zero : M.numHist 0 = M.S := by simp [MDP.numHist]
 --------------------------- START: Explicit index for hist -------------------------------------------------------------------
 section ExplicitHistIndex
 
+-- TODO(mathlib): the mixed-radix arithmetic here and in `histToIdx` is `finProdFinEquiv`
+-- (`Mathlib/Logic/Equiv/Fin/Basic.lean:330`): `a * M.S + s` is `finProdFinEquiv (a, s)` (verified),
+-- and likewise `numStateActions * n' + sa`. Building `HistOfLength (t+1) ≃ HistOfLength t × Fin M.A × Fin M.S`
+-- from `tupleToHist`/`histToTuple` and composing with `Equiv.prodCongr`, `finProdFinEquiv` and
+-- `finCongr` gives `HistOfLength t ≃ Fin (numHist t)` with both inverse laws for free (replacing the
+-- `sorry` in `rightInverse_idxToHist_histToIdx`); `Fintype.ofEquiv` then replaces `historiesHorizonT`.
 /-- Construct i-th history of length t -/
 def MDP.idxToHist (M : MDP W) (t : ℕ) (i : Fin (M.numHist t)) : M.HistOfLength t := 
   match t with
@@ -154,10 +170,8 @@ def MDP.idxToHist (M : MDP W) (t : ℕ) (i : Fin (M.numHist t)) : M.HistOfLength
         by simp only [Hist.length, h'.2, Nat.succ_eq_add_one]; exact Nat.add_comm 1 t'⟩ 
 
 -- TODO(mathlib): = `by rw [Nat.sub_one_mul, Nat.sub_add_cancel (Nat.le_mul_of_pos_left n h)]`
--- (`Nat.sub_one_mul` is core `Init/Data/Nat/Basic.lean:1189`). Verified.
--- Also note this declares into the root `Nat` namespace from a project file.
--- prefix suffices), or drop it in favour of the core one-liner in the `TODO(mathlib)` above.
--- Same issue as `List.finIdxOf` in `Probability/Basic.lean`.
+-- (`Nat.sub_one_mul` is core `Init/Data/Nat/Basic.lean:1185`). Verified. Consider dropping this
+-- lemma in favour of that one-liner at its call sites.
 lemma MDPLib.Nat.sub_one_mul_add_self (n : ℕ) {m : ℕ} (h : 0 < m) : (m-1) * n + n = m*n := 
   by rw [Nat.sub_one_mul]
      apply Nat.sub_add_cancel
@@ -214,6 +228,7 @@ open Function
 def MDP.histToIdx' (M : MDP W) (t : ℕ) (h : HistOfLength M t) : Fin (M.numHist t) := 
     h.property ▸ M.histToIdx h.val
 
+-- TODO(naming): identical to `idxToHist` (same type, body `M.idxToHist t i`); drop the alias.
 /-- A more convenient definition for constructing inverses  -/
 def MDP.idxToHist' (M : MDP W) (t : ℕ) (i : Fin (M.numHist t)) : HistOfLength M t := 
     M.idxToHist t i
@@ -227,6 +242,9 @@ theorem exists_init_of_length_eq_zero (h : M.HistOfLength 0) : ∃s, h.val = His
 
 theorem exists_foll_of_length_eq_succ (h : M.HistOfLength t.succ) : ∃h',∃a,∃s, h.val = Hist.foll h' a s := sorry 
 
+-- TODO(naming): this and `rightInverse_idxToHist_histToIdx` are about the primed
+-- `idxToHist'`/`histToIdx'`; the names should say so (or they become `Equiv.left_inv`/`right_inv`
+-- per the TODO(mathlib) on `idxToHist`).
 theorem leftInverse_idxToHist_histToIdx (M : MDP W) : LeftInverse (M.idxToHist' t) (M.histToIdx' t)  := by
   intro h
   unfold MDP.idxToHist' MDP.histToIdx'
@@ -328,11 +346,13 @@ lemma leftInverse_histToTuple_tupleToHist : LeftInverse M.histToTuple M.tupleToH
 lemma tupleToHist_injective : Injective M.tupleToHist  := LeftInverse.injective leftInverse_histToTuple_tupleToHist
 lemma val_comp_tupleToHist_injective : Injective (Subtype.val ∘ M.tupleToHist)  := Injective.comp (Subtype.val_injective) tupleToHist_injective
 
+-- TODO(naming): spell out `NE` → `tupleToHistNonemptyEmbedding` (currently unused).
 def tupleToHistNEEmbedding : Hist M × (Fin M.A) × (Fin M.S) ↪ HistNonempty M := ⟨M.tupleToHist, tupleToHist_injective⟩
 def tupleToHistEmbedding : Hist M × (Fin M.A) × (Fin M.S) ↪ Hist M  := ⟨λ x ↦  M.tupleToHist x, val_comp_tupleToHist_injective⟩
 
 --- state
 def MDP.stateToHist (M : MDP W) (s : Fin M.S) : Hist M := Hist.init s
+-- TODO(naming): duplicates `Hist.last`; use `h.last`.
 def MDP.histToState (M : MDP W) : Hist M → (Fin M.S) 
     | Hist.init s => s 
     | Hist.foll _ _ s => s
@@ -363,6 +383,8 @@ def histories (h : Hist M) : ℕ → Finset (Hist M)
 
 abbrev ℋ : Hist M → ℕ → Finset (Hist M) := histories
 
+-- TODO(naming): the conclusion is an equation, so `length_eq_of_mem_histories`
+-- (cf. `length_eq_of_mem_historiesHorizon`).
 theorem length_of_mem_histories (h : Hist M) (t : ℕ): ∀ h' ∈ (ℋ h t), h'.length = h.length + t := sorry
 
 @[simp]

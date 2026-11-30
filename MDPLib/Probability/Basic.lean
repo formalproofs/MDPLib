@@ -15,6 +15,8 @@ variable {W : Type} [Field W] [LinearOrder W] [IsStrictOrderedRing W]
 -- that is the first ordered type, the probability type `W`. The probability lemmas below set
 -- `(relevant_arg := V)` instead, so that proofs tagged `@[to_dual (dont_translate := W)]`
 -- (which keep the order on probabilities) still translate them. The linter flags each override.
+-- Lemmas about Boolean events set `(dont_translate := Ω)` when needed, so that `to_dual` keeps
+-- the Boolean structure of `FinRV Ω Bool` (`ᶜ`, `⊔`, the order on `Bool`) and reverses only `V`.
 set_option linter.translate.relevantArg false
 
 
@@ -34,6 +36,8 @@ open Matrix
 
 variable {Ω : Type} [FinEnum Ω] {p x : Ω → W}
 
+-- TODO(naming): state with `≤`/`<` (`0 ≤ p`, `0 < p ⬝ᵥ x`, `0 < x ω`); it is also declared in
+-- `_root_` (see the namespace TODO in Prelude.lean).
 /-- If a dot product with a nonnegative vector is positive, some coordinate of the
     vector is positive. -/
 theorem exists_pos_of_dotProduct_pos (h1 : p ≥ 0) (h : p ⬝ᵥ x > 0) : ∃ ω, x ω > 0 := by
@@ -41,7 +45,6 @@ theorem exists_pos_of_dotProduct_pos (h1 : p ≥ 0) (h : p ⬝ᵥ x > 0) : ∃ �
     have h2 := dotProduct_le_dotProduct_of_nonneg_left hcon h1   
     rw [dotProduct_zero'] at h2
     order 
-                          
 
 end General
 
@@ -72,6 +75,7 @@ open Findist
 
 variable {Ω : Type} [Nonempty Ω] {V : Type} [LinearOrder V] {X Y : FinRV Ω V} {t t₁ t₂ : V}
 
+@[to_dual (dont_translate := W) indicator_geq_mono]
 theorem indicator_leq_mono (h1 : X ≤ Y) (h2: t₁ ≤ t₂) : (𝕀 ∘ (Y ≤ᵣ t₁) : FinRV Ω W) ≤ 𝕀 ∘ (X ≤ᵣ t₂) := by 
     intro ω   
     by_cases h3 : Y ω ≤ t₁
@@ -79,6 +83,7 @@ theorem indicator_leq_mono (h1 : X ≤ Y) (h2: t₁ ≤ t₂) : (𝕀 ∘ (Y ≤
     · by_cases h5 : X ω ≤ t₂
       repeat simp [h3, h5, 𝕀, indicator] 
 
+@[to_dual (dont_translate := W) indicator_gt_mono]
 theorem indicator_lt_mono (h1 : X ≤ Y) (h2: t₁ ≤ t₂) : (𝕀 ∘ (Y <ᵣ t₁) : FinRV Ω W) ≤ 𝕀 ∘ (X <ᵣ t₂) := by 
     intro ω   
     by_cases h3 : Y ω < t₁
@@ -90,6 +95,8 @@ theorem indicator_lt_mono (h1 : X ≤ Y) (h2: t₁ ≤ t₂) : (𝕀 ∘ (Y <ᵣ
     · by_cases h5 : X ω < t₂
       repeat simp [h3, h5, 𝕀, indicator] 
 
+-- TODO(naming): Mathlib lists the hypotheses after `_of_` in binder order (`h : t₁ < t₂` comes
+-- first): `gt_of_lt_of_geq`.
 theorem gt_of_geq_of_lt {t₁ t₂ : V} (h : t₁ < t₂) (ω) (hω : (X ≥ᵣ t₂) ω ) : (X >ᵣ t₁) ω :=
     by simp [FinRV.gt, FinRV.geq] at hω ⊢
        order
@@ -105,7 +112,8 @@ section Atomic
 
 variable (P : Findist W Ω) (X : FinRV Ω V) (t : V)
 
-theorem _root_.Findist.exists_eq_of_probability_pos {b : V} (h : ℙ[X =ᵣ b // P] > 0) : ∃ω, X ω = b := by 
+-- TODO(naming): state the hypothesis as `0 < ℙ[X =ᵣ b // P]`.
+theorem _root_.Findist.exists_eq_of_probability_pos {b : V} (h : 0 < ℙ[X =ᵣ b // P]) : ∃ω, X ω = b := by 
     obtain ⟨ω, hω⟩ : ∃ω, (𝕀 ∘ (X=ᵣb)) ω > 0 := exists_pos_of_dotProduct_pos (P.nonneg) h 
     use ω
     by_contra!
@@ -124,6 +132,14 @@ def succQuark (t : V) (h : t < X.maxQuark) : V :=
      let h_nonempty : 𝓨.Nonempty := Finset.filter_nonempty_iff.mpr ⟨X.maxQuark, ⟨maxQuark_mem_quarks, h⟩⟩
      𝓨.min' h_nonempty
 
+-- TODO(naming): the `succQuark` family (duals follow via `to_dual`):
+--  * `succQuark_gt` states `t < X.succQuark t h`, so `lt_succQuark` (keep the explicit dual `predQuark_lt`);
+--  * `succQuark_mem_quark` → `succQuark_mem_quarks` (cf. `maxQuark_mem_quarks`, `mem_quarks`);
+--  * `nogap`/`ind` don't state the conclusion: `succQuark_nogap` → `succQuark_le_of_mem_of_lt`,
+--    `succQuark_nogap'` → `succQuark_le_apply_of_lt`, `succQuark_nogap_ind` → `le_of_mem_of_lt_succQuark`,
+--    `succQuark_nogap_ind'` → `apply_le_of_apply_lt_succQuark`; their duals then need explicit
+--    `@[to_dual …]` names, since `to_dual` does not translate `le`/`lt` in names;
+--  * `succQuark_lt_eq_le` → `lt_succQuark_eq_leq` (LHS is `X <ᵣ succQuark`, and `≤ᵣ` is `leq`).
 @[to_dual predQuark_lt]
 theorem succQuark_gt : t < X.succQuark t h := (Finset.mem_filter.mp (Finset.min'_mem _ _)).right 
 
@@ -152,6 +168,8 @@ theorem succQuark_lt_eq_le {t : V} (h : t < X.maxQuark) : (X <ᵣ X.succQuark t 
    ext ω; rw [FinRV.leq, FinRV.lt, decide_eq_decide]
    exact ⟨succQuark_nogap_ind' X h, (lt_of_le_of_lt · (succQuark_gt X h))⟩
 
+-- TODO(naming): the generated duals state `t ≤ X.minQuark` / `t < X.minQuark`, so their explicit
+-- names should be `geq_eq_one_of_le_minQuark` / `gt_eq_one_of_lt_minQuark` (here and below).
 @[to_dual geq_eq_one_of_minQuark_ge]
 theorem leq_eq_one_of_maxQuark_le (h : X.maxQuark ≤ t) : (X ≤ᵣ t) = 1 := 
   funext (fun ω => decide_eq_true ((le_maxQuark ω).trans h))
@@ -180,8 +198,6 @@ section Transformations
 
 section Monotone
 
--- TODO: use @[to_dual] to reduce repetitive proofs
-
 open Function 
 
 variable {f : V → V} {x : V}  
@@ -189,61 +205,45 @@ variable {f : V → V} {x : V}
 --- LE
 
 omit [FinEnum Ω] in 
+@[to_dual (dont_translate := Ω) geq_le_comp_geq_of_monotone]
 theorem leq_le_comp_leq_of_monotone (hm : Monotone f) : (X ≤ᵣ x) ≤ (f ∘ X ≤ᵣ f x) := 
     by intro ω; rw [Bool.le_iff_imp]; simpa using fun a ↦ hm a
 
 
 omit [FinEnum Ω] in 
+@[to_dual (dont_translate := Ω) geq_le_comp_leq_of_antitone]
 theorem leq_le_comp_geq_of_antitone (hm : Antitone f) : (X ≤ᵣ x) ≤ (f ∘ X ≥ᵣ f x) := 
     by intro ω; rw [Bool.le_iff_imp]; simpa using fun a ↦ hm a
 
 omit [FinEnum Ω] in 
+@[to_dual geq_eq_comp_geq_of_strictMono]
 theorem leq_eq_comp_leq_of_strictMono (hm : StrictMono f) : (X ≤ᵣ x) = (f ∘ X ≤ᵣ f x) := 
     by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.le_iff_le.symm
 
 omit [FinEnum Ω] in 
+@[to_dual geq_eq_comp_leq_of_strictAnti]
 theorem leq_eq_comp_geq_of_strictAnti (hm : StrictAnti f) : (X ≤ᵣ x) = (f ∘ X ≥ᵣ f x) := 
     by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.le_iff_ge.symm
 
 --- LT
 
 omit [FinEnum Ω] in 
+@[to_dual gt_eq_comp_gt_of_strictMono]
 theorem lt_eq_comp_lt_of_strictMono (hm : StrictMono f) : (X <ᵣ x) = (f ∘ X <ᵣ f x) := 
     by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.lt_iff_lt.symm
 
 omit [FinEnum Ω] in 
+@[to_dual gt_eq_comp_lt_of_strictAnti]
 theorem lt_eq_comp_gt_of_strictAnti (hm : StrictAnti f) : (X <ᵣ x) = (f ∘ X >ᵣ f x) := 
     by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.lt_iff_gt.symm
 
 --- GE
 
-omit [FinEnum Ω] in 
-theorem geq_le_comp_geq_of_monotone (hm : Monotone f) : (X ≥ᵣ x) ≤ (f ∘ X ≥ᵣ f x) := 
-    by intro ω; rw [Bool.le_iff_imp]; simpa using fun a ↦ hm a
-
-omit [FinEnum Ω] in 
-theorem geq_le_comp_leq_of_antitone (hm : Antitone  f) : (X ≥ᵣ x) ≤ (f ∘ X ≤ᵣ f x) := 
-    by intro ω; rw [Bool.le_iff_imp]; simpa using fun a ↦ hm a
 
 
-omit [FinEnum Ω] in 
-theorem geq_eq_comp_geq_of_strictMono (hm : StrictMono f) : (X ≥ᵣ x) = (f ∘ X ≥ᵣ f x) := 
-    by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.le_iff_le.symm
-
-omit [FinEnum Ω] in 
-theorem geq_eq_comp_leq_of_strictAnti (hm : StrictAnti f) : (X ≥ᵣ x) = (f ∘ X ≤ᵣ f x) := 
-    by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.le_iff_ge.symm
 
 --- GT
 
-omit [FinEnum Ω] in 
-theorem gt_eq_comp_gt_of_strictMono (hm : StrictMono f) : (X >ᵣ x) = (f ∘ X >ᵣ f x) := 
-    by ext ω;  rw [Bool.eq_iff_iff]; simpa using hm.lt_iff_lt.symm
-
-
-omit [FinEnum Ω] in 
-theorem gt_eq_comp_lt_of_strictAnti (hm : StrictAnti f) : (X >ᵣ x) = (f ∘ X <ᵣ f x) := 
-    by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.lt_iff_gt.symm
 
 
 end Monotone
@@ -253,36 +253,39 @@ end Monotone
 section CashInvariance 
 
 
--- adds a constant to the values, so they are in `W`
+-- adds a constant to the values
+-- TODO(mathlib): only the `c • 1` in the statements needs `[Field V]` (for `•` and `1`). Stated
+-- with Mathlib's constant function, `X + Function.const Ω c`, these lemmas hold for any ordered
+-- additive group: `(X ≤ᵣ x) = (X + Function.const Ω c ≤ᵣ x + c)` is `by ext ω; simp` under
+-- `[AddCommGroup V] [IsOrderedAddMonoid V]` (verified), and `Function.const Ω c = c • 1` when `V`
+-- is a field. Same for the `probability_*_add_const` lemmas below and their uses in Quantile/VaR.
 variable (c : V) {X : FinRV Ω V} {x : V} [Field V] [IsStrictOrderedRing V]
 
 
 omit [FinEnum Ω] in 
+@[to_dual geq_add_const]
 theorem leq_add_const : (X ≤ᵣ x) = (X + c•1 ≤ᵣ x + c) := by ext ω; simp
 
 omit [FinEnum Ω] in 
+@[to_dual gt_add_const]
 theorem lt_add_const : (X <ᵣ x) = (X + c•1 <ᵣ x + c) := by ext ω; simp
-
-omit [FinEnum Ω] in 
-theorem geq_add_const : (X ≥ᵣ x) = (X + c•1 ≥ᵣ x + c) := by ext ω; simp
-
-omit [FinEnum Ω] in 
-theorem gt_add_const : (X >ᵣ x) = (X + c•1 >ᵣ x + c) := by ext ω; simp
 
 end CashInvariance
 
 section Negation 
 
--- negates the values, so they are in `W`
+-- negates the values
 variable {X : FinRV Ω V} {x : V}
 variable [AddCommGroup V] [IsOrderedAddMonoid V]
 
 theorem leq_eq_neg_geq_neg : (X ≤ᵣ x) = (-X ≥ᵣ -x) := by ext ω; simp
 
+@[to_dual existing leq_eq_neg_geq_neg]
 theorem geq_eq_neg_leq_neg : (X ≥ᵣ x) = (-X ≤ᵣ -x) := by ext ω; simp
 
 theorem lt_eq_neg_gt_neg : (X <ᵣ x) = (-X >ᵣ -x) := by ext ω; simp
 
+@[to_dual existing lt_eq_neg_gt_neg]
 theorem gt_eq_neg_lt_neg : (X >ᵣ x) = (-X <ᵣ -x) := by ext ω; simp
 
 end Negation 
@@ -296,6 +299,13 @@ end RandomVariables
 
 ------------------------------ Probability ---------------------------
 
+-- TODO(naming): the Boolean events `≤ᵣ`/`≥ᵣ` are named after their defs (`leq`/`geq`) in most
+-- lemmas (`probability_leq_maxQuark`, `probability_leq_add_const`, `leq_comp_perm`), but some use
+-- `le`/`ge`, which Mathlib reserves for `≤`/`≥`: `probability_le_gt_one`, `probability_lt_ge_one`,
+-- `probability_le_eq_one_sub`, `probability_le_mono`, `succQuark_lt_eq_le`,
+-- `Monotone.probability_le` (its generated dual is already `Monotone.probability_geq`) and
+-- `StrictMono.probability_le`/`_ge`. Use `leq`/`geq` throughout; rename each explicit
+-- `@[to_dual …]` name together with its primary, and update README.md rows 80–82.
 section Probability 
 namespace Findist
 open FinRV
@@ -313,67 +323,50 @@ theorem probability_add_probability_compl : ℙ[B // P] + ℙ[Bᶜ // P] = 1 :=
 theorem probability_compl_eq_one_sub : ℙ[Bᶜ // P] = 1 - ℙ[B // P] :=
     by rw [←probability_add_probability_compl (P:=P) (B:=B)]; ring
 
+-- TODO(naming): Mathlib keeps the RHS for such identities (`sup_compl_eq_top`):
+-- `leq_sup_gt_eq_one`, dual `geq_sup_lt_eq_one`.
+@[to_dual (dont_translate := Ω) geq_sup_lt]
 theorem _root_.FinRV.leq_sup_gt : (X ≤ᵣ t) ⊔ (X >ᵣ t) = 1 := by
   ext ω; simpa [FinRV.leq, FinRV.gt] using le_or_gt (X ω) t
 
-theorem _root_.FinRV.geq_sup_gt : (X <ᵣ t) ⊔ (X ≥ᵣ t) = 1 := by
-  ext ω; simpa [FinRV.lt, FinRV.geq] using lt_or_ge (X ω) t
 
-
--- `to_dual` translates `ᶜ` to the co-Heyting `￢`, which does not type-check on `FinRV Ω Bool`,
--- so lemmas whose statement or proof mentions `ᶜ` are written in both directions by hand.
+@[to_dual (dont_translate := Ω) lt_eq_compl_geq]
 theorem _root_.FinRV.gt_eq_compl_leq : (X >ᵣ t) = (X ≤ᵣ t)ᶜ := by ext ω; simp [← not_le]
 
-theorem _root_.FinRV.lt_eq_compl_geq : (X <ᵣ t) = (X ≥ᵣ t)ᶜ := by ext ω; simp [← not_le]
-
+-- TODO(naming): cf. `probability_add_probability_compl` above and Mathlib's `prob_add_prob_compl`:
+-- `probability_leq_add_probability_gt` (dual `probability_geq_add_probability_lt`) and, for
+-- `probability_lt_ge_one` below, `probability_lt_add_probability_geq`.
+@[to_dual (relevant_arg := V) (dont_translate := Ω) probability_ge_lt_one]
 theorem probability_le_gt_one : ℙ[X ≤ᵣ t // P] + ℙ[X >ᵣ t // P] = 1 := by
   rw [gt_eq_compl_leq]; exact probability_add_probability_compl
-
-@[to_dual existing (relevant_arg := V) probability_le_gt_one]
-theorem probability_ge_lt_one : ℙ[X ≥ᵣ t // P] + ℙ[X <ᵣ t // P] = 1 := by
-  rw [lt_eq_compl_geq]; exact probability_add_probability_compl
 
 theorem probability_lt_ge_one : ℙ[X <ᵣ t // P] + ℙ[X ≥ᵣ t // P] = 1 := 
   (add_comm _ _).trans probability_ge_lt_one
 
+@[to_dual (relevant_arg := V) probability_lt_eq_one_sub]
 theorem probability_gt_eq_one_sub : ℙ[X >ᵣ t // P] = 1 -  ℙ[X ≤ᵣ t // P] := by
   rw [←probability_le_gt_one (P := P) (X := X) (t := t)]
   ring
 
+@[to_dual (relevant_arg := V) probability_ge_eq_one_sub]
 theorem probability_le_eq_one_sub :  ℙ[X ≤ᵣ t // P] = 1 - ℙ[X >ᵣ t // P] := by
   rw [←probability_le_gt_one (P := P) (X := X) (t := t)]
   ring
 
-@[to_dual existing (relevant_arg := V) probability_le_eq_one_sub]
-theorem probability_ge_eq_one_sub : ℙ[X ≥ᵣ t // P] = 1 -  ℙ[X <ᵣ t // P] := by
-  rw [← probability_lt_ge_one (P := P) (X := X) (t := t)]; ring
-
-@[to_dual existing (relevant_arg := V) probability_gt_eq_one_sub]
-theorem probability_lt_eq_one_sub :  ℙ[X <ᵣ t // P] = 1 - ℙ[X ≥ᵣ t // P] := by
-  rw [← probability_lt_ge_one (P := P) (X := X) (t := t)]; ring
-
 theorem probability_mono : A ≤ B → ℙ[A // P] ≤ ℙ[B // P] := fun h => expect_mono (indicator_mono h)
 
+@[to_dual (relevant_arg := V) (dont_translate := W) probability_ge_anti]
 theorem probability_le_mono : X ≤ Y → t₁ ≤ t₂ → ℙ[Y ≤ᵣ t₁ // P] ≤ ℙ[X ≤ᵣ t₂ // P] := by 
   intro hxy ht 
   exact expect_mono (indicator_leq_mono hxy ht)
 
+@[to_dual (relevant_arg := V) (dont_translate := W) probability_gt_anti]
 theorem probability_lt_mono : X ≤ Y → t₁ ≤ t₂ → ℙ[Y <ᵣ t₁ // P] ≤ ℙ[X <ᵣ t₂ // P] := by 
   intro hxy ht
   exact expect_mono (indicator_lt_mono hxy ht)
 
-theorem probability_ge_anti : X ≤ Y → t₁ ≤ t₂ → ℙ[Y ≥ᵣ t₁ // P] ≥ ℙ[X ≥ᵣ t₂ // P] := by 
-  intro hxy ht 
-  rewrite [probability_ge_eq_one_sub,probability_ge_eq_one_sub] 
-  have := probability_lt_mono (P := P) hxy ht 
-  linarith 
-
-theorem probability_gt_anti : X ≤ Y → t₁ ≤ t₂ → ℙ[Y >ᵣ t₁ // P] ≥ ℙ[X >ᵣ t₂ // P] := by 
-  intro hxy ht 
-  rewrite [probability_gt_eq_one_sub,probability_gt_eq_one_sub] 
-  have := probability_le_mono (P := P) hxy ht 
-  linarith 
-
+-- TODO(naming): the name reads `ℙ[≤ᵣ] ≤ ℙ[<ᵣ]` but the statement uses `≥`/`>`; restate as
+-- `(h : t < q) : ℙ[X ≤ᵣ t // P] ≤ ℙ[X <ᵣ q // P]` and name it `…_of_lt`.
 theorem probability_leq_le_probability_lt {q : V} (h : q > t) : ℙ[X <ᵣ q // P] ≥ ℙ[X ≤ᵣ t // P] := by 
      unfold probability 
      apply Finset.sum_le_sum
@@ -423,66 +416,57 @@ section Transformations
 
 section Monotone
 
--- TODO: Simplify the proofs below using duality and shorten names
+-- TODO: shorten names
 
 open Function 
 
 variable {f : V → V} {x : V}  
 
 --- LE
+@[to_dual (relevant_arg := V) (dont_translate := W) Monotone.probability_geq]
 theorem _root_.Monotone.probability_le (hm : Monotone f) : ℙ[X ≤ᵣ x // P] ≤ ℙ[f ∘ X ≤ᵣ f x // P] := 
    probability_mono (leq_le_comp_leq_of_monotone hm)
 
+@[to_dual (relevant_arg := V) StrictMono.probability_ge]
 theorem _root_.StrictMono.probability_le (hm : StrictMono f) : ℙ[X ≤ᵣ x // P] = ℙ[f ∘ X ≤ᵣ f x // P] := 
   probability_congr (leq_eq_comp_leq_of_strictMono hm) 
   
 --- LT: no equivalent of leq for Monotonicity
+@[to_dual (relevant_arg := V) StrictMono.probability_gt]
 theorem _root_.StrictMono.probability_lt (hm : StrictMono f) : ℙ[X <ᵣ x // P] = ℙ[f ∘ X <ᵣ f x // P] := 
   probability_congr (lt_eq_comp_lt_of_strictMono hm) 
 
 --- GE
-theorem _root_.Monotone.probability_geq (hm : Monotone f) : ℙ[X ≥ᵣ x // P] ≤ ℙ[f ∘ X ≥ᵣ f x // P] := 
-   probability_mono (geq_le_comp_geq_of_monotone hm)
-
-theorem _root_.StrictMono.probability_ge (hm : StrictMono f) : ℙ[X ≥ᵣ x // P] = ℙ[f ∘ X ≥ᵣ f x // P] := 
-  probability_congr (geq_eq_comp_geq_of_strictMono hm) 
 
 --- GT
-
-theorem _root_.StrictMono.probability_gt (hm : StrictMono f) : ℙ[X >ᵣ x // P] = ℙ[f ∘ X >ᵣ f x // P] := 
-  probability_congr (gt_eq_comp_gt_of_strictMono hm) 
 
 end Monotone 
 
 section CashInvariance 
 
--- adds a constant to the values, so they are in `W`
+-- adds a constant to the values (see the `TODO(mathlib)` on the `FinRV` versions above)
 variable (c : V) {X : FinRV Ω V} {x : V} 
 variable [Field V] [IsStrictOrderedRing V]
 
+@[to_dual (relevant_arg := V) probability_geq_add_const]
 theorem probability_leq_add_const : ℙ[X ≤ᵣ x // P] = ℙ[X + c•1 ≤ᵣ x + c // P] := probability_congr (leq_add_const c)
 
+@[to_dual (relevant_arg := V) probability_gt_add_const]
 theorem probability_lt_add_const : ℙ[X <ᵣ x // P] = ℙ[X + c•1 <ᵣ x + c // P] := probability_congr (lt_add_const c)
-
-theorem probability_geq_add_const : ℙ[X ≥ᵣ x // P] = ℙ[X + c•1 ≥ᵣ x + c // P] := probability_congr (geq_add_const c)
-
-theorem probability_gt_add_const : ℙ[X >ᵣ x // P] = ℙ[X + c•1 >ᵣ x + c // P] := probability_congr (gt_add_const c)
 
 end CashInvariance
 
 section Negation 
 
--- negates the values, so they are in `W`
+-- negates the values
 variable {X : FinRV Ω V} {x : V}
 variable [AddCommGroup V] [IsOrderedAddMonoid V]
 
+@[to_dual (relevant_arg := V) probability_geq_eq_neg_leq_neg]
 theorem probability_leq_eq_neg_geq_neg :  ℙ[X ≤ᵣ x // P] = ℙ[-X ≥ᵣ -x // P] := by rw [leq_eq_neg_geq_neg]
 
-theorem probability_geq_eq_neg_leq_neg :  ℙ[X ≥ᵣ x // P] = ℙ[-X ≤ᵣ -x // P] := by rw [geq_eq_neg_leq_neg]
-
+@[to_dual (relevant_arg := V) probability_gt_eq_neg_lt_neg]
 theorem probability_lt_eq_neg_gt_neg : ℙ[X <ᵣ x //P] = ℙ[-X >ᵣ -x // P] := by rw [lt_eq_neg_gt_neg]
-
-theorem probability_gt_eq_neg_lt_neg : ℙ[X >ᵣ x //P] = ℙ[-X <ᵣ -x // P] := by rw [gt_eq_neg_lt_neg]
 
 end Negation 
 
@@ -506,6 +490,8 @@ theorem cdf_mono : t₁ ≤ t₂ → cdf P X t₁ ≤ cdf P X t₂ := by
   intro ht; unfold cdf
   apply probability_le_mono (le_refl X) ht
 
+-- TODO(naming): uses `≥`, and `anti` names antitonicity rather than this pointwise inequality:
+-- `cdf_le_cdf_of_le : X ≤ Y → cdf P Y t ≤ cdf P X t`.
 /-- Shows CDF is monotone in random variable  -/
 theorem cdf_anti_of_le : X ≤ Y → cdf P X t ≥ cdf P Y t := by
   intro h; unfold cdf
@@ -578,6 +564,11 @@ theorem _root_.FinRV.exists_getElem_imageList (ω) : ∃ i : Fin X.imageList.len
   
 theorem _root_.FinRV.imageList_nodup : X.imageList.Nodup := List.nodup_dedup _
 
+-- TODO(mathlib): `X.imageIdxOf ω` is definitionally
+-- `(List.Nodup.getEquiv X.imageList imageList_nodup).symm ⟨X ω, apply_mem_imageList ω⟩`
+-- (`Mathlib/Data/List/NodupEquivFin.lean:54`; checked by `rfl`, computable). With the `Equiv`,
+-- `getElem_imageIdxOf` / `eq_getElem_iff_imageIdxOf_eq` follow from `Equiv.apply_symm_apply` /
+-- `Equiv.symm_apply_eq`, and `MDPLib.List.finIdxOf` (a project def in a `List` namespace) goes away.
 def _root_.MDPLib.List.finIdxOf (L : List V) (a : V) (h : a ∈ L) : Fin L.length := 
     ⟨L.idxOf a, List.idxOf_lt_length_of_mem h⟩
 
@@ -675,21 +666,17 @@ theorem probability_comp_perm : ℙ[A ∘ σ // P.comp σ] = ℙ[A // P] := by
   have h1 : (𝕀 ∘ A ∘ σ : FinRV Ω W) = (𝕀 ∘ A) ∘ σ := by rfl 
   rw [probability_eq_expect_indicator, h1, expect_comp_perm, ←probability_eq_expect_indicator] 
   
+@[to_dual geq_comp_perm]
 theorem _root_.FinRV.leq_comp_perm : (X ∘ σ ≤ᵣ t) = (X ≤ᵣ t) ∘ σ := by unfold FinRV.leq; grind only 
 
+@[to_dual gt_comp_perm]
 theorem _root_.FinRV.lt_comp_perm : (X ∘ σ <ᵣ t) = (X <ᵣ t) ∘ σ := by unfold FinRV.lt; grind only 
 
-theorem _root_.FinRV.geq_comp_perm : (X ∘ σ ≥ᵣ t) = (X ≥ᵣ t) ∘ σ := by unfold FinRV.geq; grind only 
-
-theorem _root_.FinRV.gt_comp_perm : (X ∘ σ >ᵣ t) = (X >ᵣ t) ∘ σ := by unfold FinRV.gt; grind only 
-
+@[to_dual (relevant_arg := V) probability_geq_comp_perm]
 theorem probability_leq_comp_perm : ℙ[X ∘ σ ≤ᵣ t // P.comp σ] = ℙ[X ≤ᵣ t // P] := by rw [leq_comp_perm, probability_comp_perm]
 
+@[to_dual (relevant_arg := V) probability_gt_comp_perm]
 theorem probability_lt_comp_perm : ℙ[X ∘ σ <ᵣ t // P.comp σ] = ℙ[X <ᵣ t // P] := by rw [lt_comp_perm, probability_comp_perm]
-
-theorem probability_geq_comp_perm : ℙ[X ∘ σ ≥ᵣ t // P.comp σ] = ℙ[X ≥ᵣ t // P] := by rw [geq_comp_perm, probability_comp_perm]
-
-theorem probability_gt_comp_perm : ℙ[X ∘ σ >ᵣ t // P.comp σ] = ℙ[X >ᵣ t // P] := by rw [gt_comp_perm, probability_comp_perm]
 
 end Findist
 

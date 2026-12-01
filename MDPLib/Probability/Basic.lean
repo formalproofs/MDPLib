@@ -95,9 +95,7 @@ theorem indicator_lt_mono (h1 : X ≤ Y) (h2: t₁ ≤ t₂) : (𝕀 ∘ (Y <ᵣ
     · by_cases h5 : X ω < t₂
       repeat simp [h3, h5, 𝕀, indicator] 
 
--- TODO(naming): Mathlib lists the hypotheses after `_of_` in binder order (`h : t₁ < t₂` comes
--- first): `gt_of_lt_of_geq`.
-theorem gt_of_geq_of_lt {t₁ t₂ : V} (h : t₁ < t₂) (ω) (hω : (X ≥ᵣ t₂) ω ) : (X >ᵣ t₁) ω :=
+theorem gt_of_lr_of_geq {t₁ t₂ : V} (h : t₁ < t₂) (ω) (hω : (X ≥ᵣ t₂) ω ) : (X >ᵣ t₁) ω :=
     by simp [FinRV.gt, FinRV.geq] at hω ⊢
        order
 
@@ -105,7 +103,7 @@ variable [FinEnum Ω] {P : Findist W Ω} {A B : FinRV Ω Bool}
 
 @[to_dual geq_minQuark]
 theorem leq_maxQuark : (X ≤ᵣ X.maxQuark) = 1 :=
-    by ext ω; simpa using le_maxQuark ω
+    by ext ω; simp [le_maxQuark ω, Bool.one_eq_true]
 
 -- results for discrete probability distributions
 section Atomic 
@@ -307,11 +305,30 @@ end RandomVariables
 -- `StrictMono.probability_le`/`_ge`. Use `leq`/`geq` throughout; rename each explicit
 -- `@[to_dual …]` name together with its primary, and update README.md rows 80–82.
 section Probability 
+
+namespace FinRV
+
+-- V random variable value type; W probability distribution type
+variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {P : Findist W Ω} {A B C : FinRV Ω Bool}
+variable {V : Type} [LinearOrder V] {X Y : FinRV Ω V} {t t₁ t₂ : V}
+
+-- TODO(naming): Mathlib keeps the RHS for such identities (`sup_compl_eq_top`):
+-- `leq_sup_gt_eq_one`, dual `geq_sup_lt_eq_one`.
+@[to_dual (dont_translate := Ω) geq_sup_lt]
+theorem _root_.FinRV.leq_sup_gt : (X ≤ᵣ t) ⊔ (X >ᵣ t) = 1 := by
+  ext ω; by_cases X ω ≤ t <;> simp_all [FinRV.leq, FinRV.gt, Bool.one_eq_true]
+
+
+@[to_dual (dont_translate := Ω) lt_eq_compl_geq]
+theorem _root_.FinRV.gt_eq_compl_leq : (X >ᵣ t) = (X ≤ᵣ t)ᶜ := by ext ω; simp [← not_le]
+
+end FinRV
+
+
 namespace Findist
 open FinRV
 
--- V random variable value type
--- W probability distribution type
+-- V random variable value type; W probability distribution type
 variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {P : Findist W Ω} {A B C : FinRV Ω Bool}
 variable {V : Type} [LinearOrder V] {X Y : FinRV Ω V} {t t₁ t₂ : V}
 
@@ -322,16 +339,6 @@ theorem probability_add_probability_compl : ℙ[B // P] + ℙ[Bᶜ // P] = 1 :=
 
 theorem probability_compl_eq_one_sub : ℙ[Bᶜ // P] = 1 - ℙ[B // P] :=
     by rw [←probability_add_probability_compl (P:=P) (B:=B)]; ring
-
--- TODO(naming): Mathlib keeps the RHS for such identities (`sup_compl_eq_top`):
--- `leq_sup_gt_eq_one`, dual `geq_sup_lt_eq_one`.
-@[to_dual (dont_translate := Ω) geq_sup_lt]
-theorem _root_.FinRV.leq_sup_gt : (X ≤ᵣ t) ⊔ (X >ᵣ t) = 1 := by
-  ext ω; simpa [FinRV.leq, FinRV.gt] using le_or_gt (X ω) t
-
-
-@[to_dual (dont_translate := Ω) lt_eq_compl_geq]
-theorem _root_.FinRV.gt_eq_compl_leq : (X >ᵣ t) = (X ≤ᵣ t)ᶜ := by ext ω; simp [← not_le]
 
 -- TODO(naming): cf. `probability_add_probability_compl` above and Mathlib's `prob_add_prob_compl`:
 -- `probability_leq_add_probability_gt` (dual `probability_geq_add_probability_lt`) and, for

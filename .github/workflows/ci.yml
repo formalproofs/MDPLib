@@ -20,12 +20,12 @@ jobs:
     name: Build library, docs and paper
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # The Lean toolchain is ~3 GB extracted; caching it skips the elan
       # install and the toolchain download on every run.
       - name: Cache the Lean toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.elan
           key: elan-${{ runner.os }}-${{ hashFiles('lean-toolchain') }}
@@ -36,7 +36,7 @@ jobs:
       # that must be compiled from source (doc-gen4 and its dependencies),
       # which is the expensive part not covered by the Mathlib cache.
       - name: Cache the Lake build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .lake/build
@@ -95,14 +95,14 @@ jobs:
           cp .github/pages-index.html _site/index.html
 
       - name: Upload the paper as a build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: paper
           path: latex/main.pdf
 
       - name: Upload the GitHub Pages artifact
         if: github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -116,4 +116,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

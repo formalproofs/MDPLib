@@ -10,6 +10,21 @@ import Mathlib.Logic.Function.Defs
 -- whenever `W` appears, so the `unusedSectionVars` linter is off in the numeric files.
 set_option linter.unusedSectionVars false
 
+
+
+namespace List
+
+variable {V : Type} [DecidableEq V]
+
+def finIdxOf (L : List V) (a : V) (h : a ∈ L) : Fin L.length := 
+    ⟨L.idxOf a, List.idxOf_lt_length_of_mem h⟩
+
+@[simp]
+theorem getElem_finIdxOf (L : List V) (a : V) (h : a ∈ L) : L[List.finIdxOf L a h] = a := 
+    List.getElem_idxOf (List.idxOf_lt_length_of_mem h) 
+
+end List
+
 variable {W : Type} [Field W] [LinearOrder W] [IsStrictOrderedRing W]
          [CharZero W] [Archimedean W]
 
@@ -17,6 +32,7 @@ variable {W : Type} [Field W] [LinearOrder W] [IsStrictOrderedRing W]
 abbrev IsProb (p : W) : Prop := p ∈ Set.Icc (0:W) 1
 
 ----------------- Section: Basic Probability -----------------------------------------------
+
 
 namespace IsProb
 
@@ -30,22 +46,19 @@ theorem inv_one_sub_nonneg (hp : IsProb p) : 0 ≤ (1-p)⁻¹ := by simp_all
         
 -- NOTE: could use Convex.min_le_combo, ..., but that just comlicates the argument
 
--- TODO(naming): in this family `_of_ge` names a hypothesis written `y ≤ x`, and `self` does not say
--- which argument; cf. Mathlib `Convex.min_le_combo` / `combo_le_max`. Suggest `left_le_combo_of_le`,
--- `right_le_combo_of_le`, `combo_le_left_of_le`, `combo_le_right_of_le`.
-theorem self_le_combo_of_le (hp : IsProb p) (h : x ≤ y) : x ≤ p * x + (1-p) * y := by
+theorem left_le_combo_of_le (hp : IsProb p) (h : x ≤ y) : x ≤ p * x + (1-p) * y := by
         have h2 := mul_le_mul_of_nonneg_left h hp.one_sub.1
         linarith
 
-theorem self_le_combo_of_ge (hp : IsProb p) (h : y ≤ x) : y ≤ p * x + (1-p) * y := by
+theorem right_le_combo_of_ge (hp : IsProb p) (h : y ≤ x) : y ≤ p * x + (1-p) * y := by
         have h2 := mul_le_mul_of_nonneg_left h hp.1
         linarith
 
-theorem combo_le_self_of_ge (hp : IsProb p) (h : y ≤ x) : p * x + (1-p) * y ≤ x := by
+theorem combo_le_left_of_ge (hp : IsProb p) (h : y ≤ x) : p * x + (1-p) * y ≤ x := by
         have h2 := mul_le_mul_of_nonneg_left h hp.one_sub.1
         linarith
 
-theorem combo_le_self_of_le (hp : IsProb p) (h : x ≤ y) : p * x + (1-p) * y ≤ y := by
+theorem combo_le_right_of_le (hp : IsProb p) (h : x ≤ y) : p * x + (1-p) * y ≤ y := by
         have h2 : p * x ≤ p * y := mul_le_mul_of_nonneg_left h hp.1
         linarith
 

@@ -36,11 +36,9 @@ open Matrix
 
 variable {Ω : Type} [FinEnum Ω] {p x : Ω → W}
 
--- TODO(naming): state with `≤`/`<` (`0 ≤ p`, `0 < p ⬝ᵥ x`, `0 < x ω`); it is also declared in
--- `_root_` (see the namespace TODO in Prelude.lean).
 /-- If a dot product with a nonnegative vector is positive, some coordinate of the
     vector is positive. -/
-theorem exists_pos_of_dotProduct_pos (h1 : p ≥ 0) (h : p ⬝ᵥ x > 0) : ∃ ω, x ω > 0 := by
+theorem exists_pos_of_dotProduct_pos (h1 : 0 ≤ p) (h : 0 < p ⬝ᵥ x) : ∃ ω, 0 < x ω := by
     by_contra! hcon
     have h2 := dotProduct_le_dotProduct_of_nonneg_left hcon h1   
     rw [dotProduct_zero'] at h2
@@ -110,7 +108,6 @@ section Atomic
 
 variable (P : Findist W Ω) (X : FinRV Ω V) (t : V)
 
--- TODO(naming): state the hypothesis as `0 < ℙ[X =ᵣ b // P]`.
 theorem _root_.Findist.exists_eq_of_probability_pos {b : V} (h : 0 < ℙ[X =ᵣ b // P]) : ∃ω, X ω = b := by 
     obtain ⟨ω, hω⟩ : ∃ω, (𝕀 ∘ (X=ᵣb)) ω > 0 := exists_pos_of_dotProduct_pos (P.nonneg) h 
     use ω
@@ -130,15 +127,7 @@ def succQuark (t : V) (h : t < X.maxQuark) : V :=
      let h_nonempty : 𝓨.Nonempty := Finset.filter_nonempty_iff.mpr ⟨X.maxQuark, ⟨maxQuark_mem_quarks, h⟩⟩
      𝓨.min' h_nonempty
 
--- TODO(naming): the `succQuark` family (duals follow via `to_dual`):
---  * `succQuark_gt` states `t < X.succQuark t h`, so `lt_succQuark` (keep the explicit dual `predQuark_lt`);
---  * `succQuark_mem_quark` → `succQuark_mem_quarks` (cf. `maxQuark_mem_quarks`, `mem_quarks`);
---  * `nogap`/`ind` don't state the conclusion: `succQuark_nogap` → `succQuark_le_of_mem_of_lt`,
---    `succQuark_nogap'` → `succQuark_le_apply_of_lt`, `succQuark_nogap_ind` → `le_of_mem_of_lt_succQuark`,
---    `succQuark_nogap_ind'` → `apply_le_of_apply_lt_succQuark`; their duals then need explicit
---    `@[to_dual …]` names, since `to_dual` does not translate `le`/`lt` in names;
---  * `succQuark_lt_eq_le` → `lt_succQuark_eq_leq` (LHS is `X <ᵣ succQuark`, and `≤ᵣ` is `leq`).
-@[to_dual predQuark_lt]
+@[to_dual lt_predQuark]
 theorem succQuark_gt : t < X.succQuark t h := (Finset.mem_filter.mp (Finset.min'_mem _ _)).right 
 
 @[to_dual] -- predQuark_mem_quark
@@ -151,7 +140,7 @@ theorem succQuark_nogap  (hy : y ∈ X.quarks) (hty : t < y) : X.succQuark t h �
 
 /-- `succQuark` is the smallest larger quark -/
 @[to_dual]
-theorem succQuark_nogap' (hty : t < X ω) : X.succQuark t h ≤ X ω := succQuark_nogap X h (mem_quarks ω) hty 
+theorem succQuark_nogap' {ω} (hty : t < X ω) : X.succQuark t h ≤ X ω := succQuark_nogap X h (mem_quarks ω) hty 
 
 @[to_dual]
 theorem succQuark_nogap_ind (hy : y ∈ X.quarks) (hty : y < X.succQuark t h) : y ≤ t := 
@@ -166,18 +155,15 @@ theorem succQuark_lt_eq_le {t : V} (h : t < X.maxQuark) : (X <ᵣ X.succQuark t 
    ext ω; rw [FinRV.leq, FinRV.lt, decide_eq_decide]
    exact ⟨succQuark_nogap_ind' X h, (lt_of_le_of_lt · (succQuark_gt X h))⟩
 
--- TODO(naming): the generated duals state `t ≤ X.minQuark` / `t < X.minQuark`, so their explicit
--- names should be `geq_eq_one_of_le_minQuark` / `gt_eq_one_of_lt_minQuark` (here and below).
-@[to_dual geq_eq_one_of_minQuark_ge]
+@[to_dual geq_eq_one_of_le_minQuark]
 theorem leq_eq_one_of_maxQuark_le (h : X.maxQuark ≤ t) : (X ≤ᵣ t) = 1 := 
   funext (fun ω => decide_eq_true ((le_maxQuark ω).trans h))
 
-@[to_dual gt_eq_one_of_minQuark_gt]
+@[to_dual gt_eq_one_of_gt_minQuark]
 theorem lt_eq_one_of_maxQuark_lt (h : X.maxQuark < t) : (X <ᵣ t) = 1 := 
   funext (fun ω => decide_eq_true (lt_of_le_of_lt (le_maxQuark ω) h))
 
-/-- Because the distribution is discrete, there exists a value for 
-    which the distribution is the same -/
+/-- Because the distribution is discrete, there exists a value for which the distribution is the same -/
 @[to_dual exists_geq_eq_gt]
 theorem exists_leq_eq_lt [NoMaxOrder V] : ∃q > t, (X ≤ᵣ t) = (X <ᵣ q) :=
     if h : t < X.maxQuark then ⟨X.succQuark t h, ⟨succQuark_gt X h, (succQuark_lt_eq_le X h).symm⟩⟩ 
@@ -187,7 +173,6 @@ theorem exists_leq_eq_lt [NoMaxOrder V] : ∃q > t, (X ≤ᵣ t) = (X <ᵣ q) :=
       ⟨q, hq, by rw [leq_eq_one_of_maxQuark_le X hm, lt_eq_one_of_maxQuark_lt X (hm.trans_lt hq)]⟩
 
 end QuarkSubMax
-
 end Atomic
 
 section Transformations
@@ -200,7 +185,7 @@ open Function
 
 variable {f : V → V} {x : V}  
 
---- LE
+--- LE and GE (to dual)
 
 omit [FinEnum Ω] in 
 @[to_dual (dont_translate := Ω) geq_le_comp_geq_of_monotone]
@@ -223,7 +208,7 @@ omit [FinEnum Ω] in
 theorem leq_eq_comp_geq_of_strictAnti (hm : StrictAnti f) : (X ≤ᵣ x) = (f ∘ X ≥ᵣ f x) := 
     by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.le_iff_ge.symm
 
---- LT
+--- LT and GT (to dual)
 
 omit [FinEnum Ω] in 
 @[to_dual gt_eq_comp_gt_of_strictMono]
@@ -235,30 +220,16 @@ omit [FinEnum Ω] in
 theorem lt_eq_comp_gt_of_strictAnti (hm : StrictAnti f) : (X <ᵣ x) = (f ∘ X >ᵣ f x) := 
     by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.lt_iff_gt.symm
 
---- GE
-
-
-
-
---- GT
-
-
-
 end Monotone
 
--- TODO: Add similar results for anti-tone functions
+-- TODO: Add similar results for anti-tone functions?
 
 section CashInvariance 
 
+-- the following results could be generalized but it is not clear that there is point to that
 
 -- adds a constant to the values
--- TODO(mathlib): only the `c • 1` in the statements needs `[Field V]` (for `•` and `1`). Stated
--- with Mathlib's constant function, `X + Function.const Ω c`, these lemmas hold for any ordered
--- additive group: `(X ≤ᵣ x) = (X + Function.const Ω c ≤ᵣ x + c)` is `by ext ω; simp` under
--- `[AddCommGroup V] [IsOrderedAddMonoid V]` (verified), and `Function.const Ω c = c • 1` when `V`
--- is a field. Same for the `probability_*_add_const` lemmas below and their uses in Quantile/VaR.
 variable (c : V) {X : FinRV Ω V} {x : V} [Field V] [IsStrictOrderedRing V]
-
 
 omit [FinEnum Ω] in 
 @[to_dual geq_add_const]
@@ -296,14 +267,6 @@ end FinRV
 end RandomVariables
 
 ------------------------------ Probability ---------------------------
-
--- TODO(naming): the Boolean events `≤ᵣ`/`≥ᵣ` are named after their defs (`leq`/`geq`) in most
--- lemmas (`probability_leq_maxQuark`, `probability_leq_add_const`, `leq_comp_perm`), but some use
--- `le`/`ge`, which Mathlib reserves for `≤`/`≥`: `probability_le_gt_one`, `probability_lt_ge_one`,
--- `probability_le_eq_one_sub`, `probability_le_mono`, `succQuark_lt_eq_le`,
--- `Monotone.probability_le` (its generated dual is already `Monotone.probability_geq`) and
--- `StrictMono.probability_le`/`_ge`. Use `leq`/`geq` throughout; rename each explicit
--- `@[to_dual …]` name together with its primary, and update README.md rows 80–82.
 section Probability 
 
 namespace FinRV
@@ -312,18 +275,15 @@ namespace FinRV
 variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {P : Findist W Ω} {A B C : FinRV Ω Bool}
 variable {V : Type} [LinearOrder V] {X Y : FinRV Ω V} {t t₁ t₂ : V}
 
--- TODO(naming): Mathlib keeps the RHS for such identities (`sup_compl_eq_top`):
--- `leq_sup_gt_eq_one`, dual `geq_sup_lt_eq_one`.
-@[to_dual (dont_translate := Ω) geq_sup_lt]
-theorem _root_.FinRV.leq_sup_gt : (X ≤ᵣ t) ⊔ (X >ᵣ t) = 1 := by
+@[to_dual (dont_translate := Ω) geq_sup_lt_eq_one]
+theorem leq_sup_gt_eq_one : (X ≤ᵣ t) ⊔ (X >ᵣ t) = 1 := by
   ext ω; by_cases X ω ≤ t <;> simp_all [FinRV.leq, FinRV.gt, Bool.one_eq_true]
 
 
 @[to_dual (dont_translate := Ω) lt_eq_compl_geq]
-theorem _root_.FinRV.gt_eq_compl_leq : (X >ᵣ t) = (X ≤ᵣ t)ᶜ := by ext ω; simp [← not_le]
+theorem gt_eq_compl_leq : (X >ᵣ t) = (X ≤ᵣ t)ᶜ := by ext ω; simp [← not_le]
 
 end FinRV
-
 
 namespace Findist
 open FinRV
@@ -340,9 +300,6 @@ theorem probability_add_probability_compl : ℙ[B // P] + ℙ[Bᶜ // P] = 1 :=
 theorem probability_compl_eq_one_sub : ℙ[Bᶜ // P] = 1 - ℙ[B // P] :=
     by rw [←probability_add_probability_compl (P:=P) (B:=B)]; ring
 
--- TODO(naming): cf. `probability_add_probability_compl` above and Mathlib's `prob_add_prob_compl`:
--- `probability_leq_add_probability_gt` (dual `probability_geq_add_probability_lt`) and, for
--- `probability_lt_ge_one` below, `probability_lt_add_probability_geq`.
 @[to_dual (relevant_arg := V) (dont_translate := Ω) probability_ge_lt_one]
 theorem probability_le_gt_one : ℙ[X ≤ᵣ t // P] + ℙ[X >ᵣ t // P] = 1 := by
   rw [gt_eq_compl_leq]; exact probability_add_probability_compl
@@ -372,9 +329,7 @@ theorem probability_lt_mono : X ≤ Y → t₁ ≤ t₂ → ℙ[Y <ᵣ t₁ // P
   intro hxy ht
   exact expect_mono (indicator_lt_mono hxy ht)
 
--- TODO(naming): the name reads `ℙ[≤ᵣ] ≤ ℙ[<ᵣ]` but the statement uses `≥`/`>`; restate as
--- `(h : t < q) : ℙ[X ≤ᵣ t // P] ≤ ℙ[X <ᵣ q // P]` and name it `…_of_lt`.
-theorem probability_leq_le_probability_lt {q : V} (h : q > t) : ℙ[X <ᵣ q // P] ≥ ℙ[X ≤ᵣ t // P] := by 
+theorem probability_leq_le_probability_lt {q : V} (h : t < q) : ℙ[X ≤ᵣ t // P] ≤ ℙ[X <ᵣ q // P] := by 
      unfold probability 
      apply Finset.sum_le_sum
      intro ω hω
@@ -451,7 +406,6 @@ end Monotone
 
 section CashInvariance 
 
--- adds a constant to the values (see the `TODO(mathlib)` on the `FinRV` versions above)
 variable (c : V) {X : FinRV Ω V} {x : V} 
 variable [Field V] [IsStrictOrderedRing V]
 
@@ -492,15 +446,13 @@ open FinRV
 variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {P : Findist W Ω}
 variable {V : Type} [LinearOrder V] {X Y : FinRV Ω V} {t t₁ t₂ : V}
 
-/-- shows CDF is non-decreasing -/
+/-- shows CDF is monotone  -/
 theorem cdf_mono : t₁ ≤ t₂ → cdf P X t₁ ≤ cdf P X t₂ := by
   intro ht; unfold cdf
   apply probability_le_mono (le_refl X) ht
 
--- TODO(naming): uses `≥`, and `anti` names antitonicity rather than this pointwise inequality:
--- `cdf_le_cdf_of_le : X ≤ Y → cdf P Y t ≤ cdf P X t`.
 /-- Shows CDF is monotone in random variable  -/
-theorem cdf_anti_of_le : X ≤ Y → cdf P X t ≥ cdf P Y t := by
+theorem cdf_le_cdf_of_le : X ≤ Y → cdf P X t ≥ cdf P Y t := by
   intro h; unfold cdf
   apply probability_le_mono h (le_refl t)
 
@@ -511,12 +463,66 @@ end CDF
 ------------------------------ Expectation ---------------------------
 
 section Expectation 
+
+
+variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {P : Findist W Ω}
+variable {V : Type} [DecidableEq V]
+variable {k : ℕ} {X : FinRV Ω V} {B : FinRV Ω Bool} {L : FinRV Ω (Fin k)}
+variable (g : Fin k → W)
+
+
+namespace FinRV
+
+
+/-- The distinct values of a random variable, as a deduplicated list built from the
+    enumeration of the sample space. -/
+def imageList (X : FinRV Ω V) : List V := List.dedup ((FinEnum.toList Ω).map X)
+
+/-- The quarks of `X` equal the `toFinset` of its `imageList`. -/
+theorem quarks_eq_imageList_toFinset (X : FinRV Ω V) : X.quarks = X.imageList.toFinset := by
+    ext y
+    simp [FinRV.imageList]
+
+theorem sum_image_univ_eq_sum_imageList [AddCommMonoid V] (f : V → V) :
+    (∑ y ∈ X.quarks, f y) = ((X.imageList).map f).sum := by
+      rw [quarks_eq_imageList_toFinset]
+      exact List.sum_toFinset f (List.nodup_dedup _)
+
+theorem apply_mem_imageList (ω : Ω) : X ω ∈ X.imageList := by
+    simp only [FinRV.imageList, List.mem_dedup, List.mem_map]
+    exact ⟨ω, FinEnum.mem_toList ω, rfl⟩
+
+theorem exists_getElem_imageList (ω) : ∃ i : Fin X.imageList.length, X ω = X.imageList[i] := 
+  List.exists_mem_iff_get.mp ⟨X ω, ⟨apply_mem_imageList ω, rfl⟩⟩
+  
+theorem imageList_nodup : X.imageList.Nodup := List.nodup_dedup _
+
+/-- Finds the element in the image of random variable -/
+def imageIdxOf (X : FinRV Ω V) (ω : Ω) : Fin (X.imageList.length) := 
+    List.finIdxOf X.imageList (X ω) (apply_mem_imageList ω)
+
+@[simp]
+theorem getElem_imageIdxOf (ω : Ω) : X.imageList[X.imageIdxOf ω] = X ω := 
+  List.getElem_finIdxOf X.imageList (X ω) (apply_mem_imageList ω)
+
+theorem imageIdxOf_eq_of_eq_getElem {ω i} (h: X ω = X.imageList[i]) : X.imageIdxOf ω = i := by 
+  have h1 : X.imageList.Nodup := imageList_nodup 
+  rewrite [← getElem_imageIdxOf ω (X := X)] at h 
+  exact (List.Nodup.get_inj_iff h1).mp h
+  
+theorem eq_getElem_iff_imageIdxOf_eq {ω i} : X ω = X.imageList[i] ↔ X.imageIdxOf ω = i := 
+  ⟨imageIdxOf_eq_of_eq_getElem, fun h => by rw[←h]; exact Eq.symm (getElem_imageIdxOf ω)⟩
+
+
+theorem sum_image_univ_eq_sum_fin [AddCommMonoid V] (f : V → V) : 
+    ∑ y ∈ X.quarks, f y = ∑ i : Fin X.imageList.length, f (X.imageList[i]) := by 
+      rw [sum_image_univ_eq_sum_imageList, ← List.ofFn_getElem_eq_map, List.sum_ofFn]; rfl
+      
+end FinRV
+
 namespace Findist
 open FinRV
 
-variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {P : Findist W Ω}
-variable {k : ℕ} {X : FinRV Ω W} {B : FinRV Ω Bool} {L : FinRV Ω (Fin k)}
-variable (g : Fin k → W)
 
 /-- expect_comp_eq_sum: The law of the unconscious statistician (or similar) -/
 theorem expect_comp_eq_sum : 𝔼[g ∘ L // P ] = ∑ i, ℙ[L =ᵣ i // P] * (g i) :=
@@ -529,6 +535,11 @@ theorem expect_comp_eq_sum : 𝔼[g ∘ L // P ] = ∑ i, ℙ[L =ᵣ i // P] * (
      · rw [expectCond_comp i h ]
        ring
 
+
+section Expectation
+
+variable {X : FinRV Ω W}
+
 theorem expect_expectCondRV : 𝔼[𝔼[X |ᵣ L // P] // P] = 𝔼[X // P] :=
   let g i := 𝔼[X | L =ᵣ i // P]
   calc
@@ -539,72 +550,6 @@ theorem expect_expectCondRV : 𝔼[𝔼[X |ᵣ L // P] // P] = 𝔼[X // P] :=
     _ = 𝔼[X // P]  := by rw [←expect_eq_sum_mul_indicatorEq]
 
 
-section RV_Unique_Values
-
-variable {V : Type} [DecidableEq V]
-
-/-- The distinct values of a random variable, as a deduplicated list built from the
-    enumeration of the sample space. -/
-def _root_.FinRV.imageList (X : FinRV Ω V) : List V := List.dedup ((FinEnum.toList Ω).map X)
-
-/-- The quarks of `X` equal the `toFinset` of its `imageList`. -/
-theorem _root_.FinRV.quarks_eq_imageList_toFinset (X : FinRV Ω V) : X.quarks = X.imageList.toFinset := by
-    ext y
-    simp [FinRV.imageList]
-
-theorem _root_.FinRV.sum_image_univ_eq_sum_imageList (f : W → W) :
-    (∑ y ∈ X.quarks, f y) = ((X.imageList).map f).sum := by
-      rw [quarks_eq_imageList_toFinset]
-      exact List.sum_toFinset f (List.nodup_dedup _)
-
-
-section Generic 
-
-variable {X : FinRV Ω V}
-
-theorem _root_.FinRV.apply_mem_imageList (ω : Ω) : X ω ∈ X.imageList := by
-    simp only [FinRV.imageList, List.mem_dedup, List.mem_map]
-    exact ⟨ω, FinEnum.mem_toList ω, rfl⟩
-
-theorem _root_.FinRV.exists_getElem_imageList (ω) : ∃ i : Fin X.imageList.length, X ω = X.imageList[i] := 
-  List.exists_mem_iff_get.mp ⟨X ω, ⟨apply_mem_imageList ω, rfl⟩⟩
-  
-theorem _root_.FinRV.imageList_nodup : X.imageList.Nodup := List.nodup_dedup _
-
--- TODO(mathlib): `X.imageIdxOf ω` is definitionally
--- `(List.Nodup.getEquiv X.imageList imageList_nodup).symm ⟨X ω, apply_mem_imageList ω⟩`
--- (`Mathlib/Data/List/NodupEquivFin.lean:54`; checked by `rfl`, computable). With the `Equiv`,
--- `getElem_imageIdxOf` / `eq_getElem_iff_imageIdxOf_eq` follow from `Equiv.apply_symm_apply` /
--- `Equiv.symm_apply_eq`, and `MDPLib.List.finIdxOf` (a project def in a `List` namespace) goes away.
-def _root_.MDPLib.List.finIdxOf (L : List V) (a : V) (h : a ∈ L) : Fin L.length := 
-    ⟨L.idxOf a, List.idxOf_lt_length_of_mem h⟩
-
-@[simp]
-theorem _root_.MDPLib.List.getElem_finIdxOf (L : List V) (a : V) (h : a ∈ L) : L[MDPLib.List.finIdxOf L a h] = a := 
-    List.getElem_idxOf (List.idxOf_lt_length_of_mem h) 
-
-def _root_.FinRV.imageIdxOf (X : FinRV Ω V) (ω : Ω) : Fin (X.imageList.length) := 
-    MDPLib.List.finIdxOf X.imageList (X ω) (apply_mem_imageList ω)
-
-@[simp]
-theorem _root_.FinRV.getElem_imageIdxOf (ω : Ω) : X.imageList[X.imageIdxOf ω] = X ω := 
-  MDPLib.List.getElem_finIdxOf X.imageList (X ω) (apply_mem_imageList ω)
-
-theorem _root_.FinRV.imageIdxOf_eq_of_eq_getElem {ω i} (h: X ω = X.imageList[i]) : X.imageIdxOf ω = i := by 
-  have h1 : X.imageList.Nodup := imageList_nodup 
-  rewrite [← getElem_imageIdxOf ω (X := X)] at h 
-  exact (List.Nodup.get_inj_iff h1).mp h
-  
-theorem _root_.FinRV.eq_getElem_iff_imageIdxOf_eq {ω i} : X ω = X.imageList[i] ↔ X.imageIdxOf ω = i := 
-  ⟨imageIdxOf_eq_of_eq_getElem, fun h => by rw[←h]; exact Eq.symm (getElem_imageIdxOf ω)⟩
-
-
-end Generic    
-
-theorem _root_.FinRV.sum_image_univ_eq_sum_fin (f : W → W) : 
-    ∑ y ∈ X.quarks, f y = ∑ i : Fin X.imageList.length, f (X.imageList[i]) := by 
-      rw [sum_image_univ_eq_sum_imageList, ← List.ofFn_getElem_eq_map, List.sum_ofFn]; rfl
-      
 
 /-- Shows that our definition of expectation is correct -/ 
 theorem expect_eq_sum_probability_mul : 𝔼[ X // P] = ∑ y ∈ X.quarks, (ℙ[ X =ᵣ y // P] * y) := by
@@ -617,8 +562,8 @@ theorem expect_eq_sum_probability_mul : 𝔼[ X // P] = ∑ y ∈ X.quarks, (ℙ
     refine Fintype.sum_congr _ _ fun i => ?_
     rw [show (X =ᵣ X.imageList[i]) = (L =ᵣ i) by ext ω; simpa [L, FinRV.eq] using eq_getElem_iff_imageIdxOf_eq]
 
+end Expectation
 
-end RV_Unique_Values 
 
 end Findist
 
@@ -649,11 +594,26 @@ end Probability
 ---- Prababilities and permutations 
 
 section Probability_Permutation
-namespace Findist
-open FinRV
+
 
 variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {P : Findist W Ω} {A B : FinRV Ω Bool}
 variable {V : Type} [LinearOrder V] {X : FinRV Ω V} {t : V}
+variable (σ : Equiv.Perm (Ω))
+
+namespace FinRV
+  
+@[to_dual geq_comp_perm]
+theorem leq_comp_perm : (X ∘ σ ≤ᵣ t) = (X ≤ᵣ t) ∘ σ := by unfold FinRV.leq; grind only 
+
+@[to_dual gt_comp_perm]
+theorem lt_comp_perm : (X ∘ σ <ᵣ t) = (X <ᵣ t) ∘ σ := by unfold FinRV.lt; grind only 
+
+end FinRV
+
+
+namespace Findist
+open FinRV
+
 
 def comp (P : Findist W Ω) (σ : Equiv.Perm (Ω)) : Findist W Ω where 
   p :=  P.p ∘ σ
@@ -663,7 +623,6 @@ def comp (P : Findist W Ω) (σ : Equiv.Perm (Ω)) : Findist W Ω where
     exact P.sum_eq_one
   nonneg := fun ω => P.nonneg (σ ω)
 
-variable (σ : Equiv.Perm (Ω))
 
 theorem expect_comp_perm {X : FinRV Ω W} : 𝔼[X ∘ σ // P.comp σ] = 𝔼[X // P] := by
   unfold expect Findist.comp 
@@ -672,12 +631,6 @@ theorem expect_comp_perm {X : FinRV Ω W} : 𝔼[X ∘ σ // P.comp σ] = 𝔼[X
 theorem probability_comp_perm : ℙ[A ∘ σ // P.comp σ] = ℙ[A // P] := by 
   have h1 : (𝕀 ∘ A ∘ σ : FinRV Ω W) = (𝕀 ∘ A) ∘ σ := by rfl 
   rw [probability_eq_expect_indicator, h1, expect_comp_perm, ←probability_eq_expect_indicator] 
-  
-@[to_dual geq_comp_perm]
-theorem _root_.FinRV.leq_comp_perm : (X ∘ σ ≤ᵣ t) = (X ≤ᵣ t) ∘ σ := by unfold FinRV.leq; grind only 
-
-@[to_dual gt_comp_perm]
-theorem _root_.FinRV.lt_comp_perm : (X ∘ σ <ᵣ t) = (X <ᵣ t) ∘ σ := by unfold FinRV.lt; grind only 
 
 @[to_dual (relevant_arg := V) probability_geq_comp_perm]
 theorem probability_leq_comp_perm : ℙ[X ∘ σ ≤ᵣ t // P.comp σ] = ℙ[X ≤ᵣ t // P] := by rw [leq_comp_perm, probability_comp_perm]

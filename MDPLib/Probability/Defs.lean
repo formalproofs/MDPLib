@@ -23,11 +23,13 @@ variable {W : Type} [Field W] [LinearOrder W] [IsStrictOrderedRing W] [CharZero 
 
 --------------------------- Findist ---------------------------------------------------------------
 
-structure Findist (W : Type) [Field W] [LinearOrder W] [IsStrictOrderedRing W] (Ω : Type) [FinEnum Ω] : Type where
+/-- Finite distribution -/
+structure Findist (W : Type) (Ω : Type) [Field W] [LinearOrder W] [IsStrictOrderedRing W] [FinEnum Ω] : Type where
     /-- Probability measure -/
     p : Ω → W
     sum_eq_one : 1 ⬝ᵥ p = 1
     nonneg : 0 ≤ p
+
 
 namespace Findist
 
@@ -39,7 +41,9 @@ abbrev Delta (W : Type) [Field W] [LinearOrder W] [IsStrictOrderedRing W] (Ω : 
 abbrev Δ (W : Type) [Field W] [LinearOrder W] [IsStrictOrderedRing W] (Ω : Type) [FinEnum Ω] : Type := Delta W Ω
 
 /-- Dirac (point mass) distribution concentrated at `ω₀`. -/
--- NOTE(mathlib): `p` here is `Pi.single ω₀ 1`; cf. `StdSimplex.single` / `single_mem_stdSimplex`.
+-- NOTE(mathlib): `p` here is `Pi.single ω₀ 1`; cf. `Convexity.StdSimplex.single`
+-- (`Mathlib/Geometry/Convex/ConvexSpace/Defs.lean:137`). The plain-function
+-- `single_mem_stdSimplex` is deprecated since 2026-08-29 in favour of it.
 def dirac {Ω : Type} [FinEnum Ω] (ω₀ : Ω) : Findist W Ω where
     p    := fun ω => if ω = ω₀ then 1 else 0
     sum_eq_one := by simp [dotProduct]
@@ -78,8 +82,6 @@ using the standard notation:
 - L =ᵢ i is a `W`-valued indicator random variable
 - L ≤ᵣ i is a bool indicator random variable
 
-Main results
-
 - Hadamard product is linear:  Y * (∑ i, Xs i) = ∑ i, Y * (Xs i)
 -/
 
@@ -95,26 +97,13 @@ variable {Ω : Type} [Nonempty Ω] {V : Type}
 namespace FinRV
 
 -- Boolean random variables use Mathlib's lattice operations: `B ⊔ C` is the union (`or`),
--- `B ⊓ C` the intersection (`and`), and `¬ᵣ B` the complement. `0`/`1` are `false`/`true`
+-- `B ⊓ C` the intersection (`and`), and `Bᶜ` the complement (`not`). `0`/`1` are `false`/`true`
 -- from Mathlib's `BooleanRing Bool`; do not use its `+`, which is `xor`.
 variable {A B : Bool}
-
-@[simp] theorem one_eq_true : (1:Bool) = true := rfl
-@[simp] theorem zero_eq_false : (0:Bool) = false := rfl
-@[simp] theorem sup_eq_or : A ⊔ B = (A || B) := rfl
-@[simp] theorem inf_eq_and : A ⊓ B = (A && B) := rfl
-
 
 -- NOTE: the following definitions of inequalities and operations
 -- are neccessary because the standard operators generate Prop whereas
 -- we need to generate random variables.
-
-/-- Negates a random variable -/
-@[simp] def not (B : FinRV Ω Bool) : FinRV Ω Bool :=
-  fun ω ↦ (B ω).not
-
-/-- Negates a random variable -/
-prefix:40 "¬ᵣ" => FinRV.not
 
 /-- Boolean random variable representing an quality condition -/
 @[simp] def eq [DecidableEq V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
@@ -132,14 +121,15 @@ infix:50 "=ᵣ" => FinRV.eq
 infix:50 "=ᵢ" => FinRV.indicatorEq
 
 /-- Boolean random variable represening Y ≤ y inequality -/
-@[simp] def leq [LE V] [DecidableLE V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
+@[to_dual (attr := simp) geq /-- Boolean random variable representing the `Y ≥ y` inequality -/]
+def leq [LE V] [DecidableLE V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
   (fun ω ↦ Y ω ≤ y)
 
 /-- Boolean random variable represening Y ≤ y inequality -/
 infix:50 "≤ᵣ" => FinRV.leq
 
 /-- Boolean random variable represening Y ≤ y inequality -/
-@[simp] 
+@[to_dual (attr := simp) gt /-- Boolean random variable representing the `Y > y` inequality -/]
 def lt [LT V] [DecidableLT V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
   (fun ω ↦ Y ω < y)
 
@@ -147,16 +137,7 @@ def lt [LT V] [DecidableLT V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
 infix:50 "<ᵣ" => FinRV.lt
 
 /-- Boolean random variable represening Y ≤ y inequality -/
-@[simp, to_dual existing leq] 
-def geq [LE V] [DecidableLE V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
-  (fun ω ↦ Y ω ≥ y)
-
-/-- Boolean random variable represening Y ≤ y inequality -/
 infix:50 "≥ᵣ" => FinRV.geq
-
-/-- Boolean random variable represening Y > y inequality -/
-@[simp, to_dual existing lt] def gt [LT V] [DecidableLT V] (Y : FinRV Ω V) (y : V) : FinRV Ω Bool :=
-  fun ω ↦ Y ω > y
 
 /-- Boolean random variable represening Y > y inequality -/
 infix:50 ">ᵣ" => FinRV.gt
@@ -164,15 +145,10 @@ infix:50 ">ᵣ" => FinRV.gt
 --instance instCoeFinRV_Fun : Coe (FinRV Ω V) (Ω → V) where 
 --  coe a := a
 
-/-- Equivalence when adding an element to integer comparison. -/
-theorem leq_sup_eq_succ (D : FinRV Ω ℕ) (m : ℕ) : ((D ≤ᵣ m) ⊔ (D =ᵣ m.succ)) = (D ≤ᵣ m.succ) := by
-  funext x
-  simp only [Pi.sup_apply, FinRV.leq, FinRV.eq, sup_eq_or]
-  by_cases h₁ : D x ≤ m <;> by_cases h₂ : D x = m + 1 <;> simp [h₁, h₂] <;> omega
-
-/-- Defines a preimage of an RV. This is a set with a decidable membership. -/
-def preimage (f : FinRV Ω V) : V → Set Ω :=
-  fun t => { m : Ω | f m  = t}
+theorem leq_or_eq_succ_eq_leq_succ (D : FinRV Ω ℕ) (m : ℕ) : ((D ≤ᵣ m) ⊔ (D =ᵣ m + 1)) = (D ≤ᵣ m + 1) := by
+  ext x
+  unfold FinRV.leq FinRV.eq 
+  by_cases h₁ : D x ≤ m <;> by_cases h₂ : D x = m.succ <;> simp [h₁, h₂] <;> omega
 
 variable [DecidableEq V] [FinEnum Ω]
 /-! Finite set of potential atoms of X (probability may be zero) -/
@@ -186,7 +162,7 @@ end FinRV
 
 namespace FinRV
 
-/-- Boolean indicator function -/
+/-- Boolean indicator function; computable unlike Mathlib's Set.indicator -/
 def indicator {W : Type} [Zero W] [One W] (cond : Bool) : W := cond.rec 0 1
 
 /-- Boolean indicator function -/
@@ -220,19 +196,16 @@ theorem const_eq_smul_one : (fun _ ↦ c : FinRV Ω W)  = c • 1 := by ext; sim
 theorem eq_sum_mul_indicatorEq (X : FinRV Ω W) (L : FinRV Ω (Fin k)) : X = ∑ i, X * (L =ᵢ i) := by ext ω; simp
 
 omit [Nonempty Ω] in
-theorem indicator_one : 𝕀 ∘ (1 : Ω → Bool) = (1 : Ω → W) := by ext; simp [𝕀, indicator]
+theorem indicator_one : 𝕀 ∘ (1 : Ω → Bool) = (1 : Ω → W) := by ext; simp [𝕀, indicator, Bool.rec_eq] 
 
-theorem sup_not_eq_one : B ⊔ (¬ᵣ B) = (1 : FinRV Ω Bool) := by ext ω; unfold FinRV.not; simp
-
-theorem indicator_add_indicator_not_eq_one : (𝕀∘B) + (𝕀∘(¬ᵣ B)) = (1 : FinRV Ω W) :=
-    by ext ω; unfold FinRV.not 𝕀 indicator Bool.not
+theorem indicator_add_indicator_compl_eq_one : (𝕀∘B) + (𝕀∘Bᶜ) = (1 : FinRV Ω W) :=
+    by ext ω; unfold 𝕀 indicator
        by_cases h : B ω <;> simp [h]
 
 variable {X Y: FinRV Ω W} {Xs : Fin k → FinRV Ω W}
 
-theorem rv_le_abs : X ≤ abs ∘ X := le_abs_self X
-
-theorem rv_prod_sum_additive  : ∑ i, Y * (Xs i) = Y * (∑ i, Xs i) := Eq.symm (Finset.mul_sum Finset.univ Xs Y)
+theorem rv_prod_sum_additive  : ∑ i, Y * (Xs i) = Y * (∑ i, Xs i) := 
+  (Finset.mul_sum Finset.univ Xs Y).symm
 
 variable {g : Fin k → W}
 
@@ -380,7 +353,8 @@ theorem expect_const : 𝔼[(fun _ ↦ c) // P] = c := by
 theorem expect_one : 𝔼[ 1 // P] = 1 := expect_const
        
 /-- Expectation is homogeneous under product -/
-theorem expect_smul : 𝔼[c • X // P] = c * 𝔼[X // P] := by rw [expect, expect, Matrix.dotProduct_smul']
+theorem expect_smul : 𝔼[c • X // P] = c * 𝔼[X // P] := by 
+  simp [expect,expect,dotProduct_smul]
 
 theorem expect_const_mul : 𝔼[(fun _ ↦ c) * X // P] = c * 𝔼[X // P] := by rw [const_mul_eq_smul, expect_smul]
 

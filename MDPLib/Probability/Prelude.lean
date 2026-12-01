@@ -13,29 +13,26 @@ set_option linter.unusedSectionVars false
 variable {W : Type} [Field W] [LinearOrder W] [IsStrictOrderedRing W]
          [CharZero W] [Archimedean W]
 
-
-/-- states that p is a valid probability value -/
 @[simp]
-abbrev IsProb (p : W) : Prop := 0 ≤ p ∧ p ≤ 1
+abbrev IsProb (p : W) : Prop := p ∈ Set.Icc (0:W) 1
 
 ----------------- Section: Basic Probability -----------------------------------------------
-
 
 namespace IsProb
 
 variable {p x y : W}
 
 @[simp]
-theorem one_sub ( hp : IsProb p) : IsProb (1-p) := by
-        simp_all only [ IsProb, sub_nonneg, tsub_le_iff_right, le_add_iff_nonneg_right, and_self]
+theorem one_sub ( hp : IsProb p) : IsProb (1-p) :=  Set.Icc.mem_iff_one_sub_mem.mp hp
 
 @[simp]
-theorem inv_one_sub_nonneg (hp : IsProb p) : 0 ≤ (1-p)⁻¹ := by
-        simp_all only [IsProb, inv_nonneg, sub_nonneg]
-
-
+theorem inv_one_sub_nonneg (hp : IsProb p) : 0 ≤ (1-p)⁻¹ := by simp_all
+        
 -- NOTE: could use Convex.min_le_combo, ..., but that just comlicates the argument
 
+-- TODO(naming): in this family `_of_ge` names a hypothesis written `y ≤ x`, and `self` does not say
+-- which argument; cf. Mathlib `Convex.min_le_combo` / `combo_le_max`. Suggest `left_le_combo_of_le`,
+-- `right_le_combo_of_le`, `combo_le_left_of_le`, `combo_le_right_of_le`.
 theorem self_le_combo_of_le (hp : IsProb p) (h : x ≤ y) : x ≤ p * x + (1-p) * y := by
         have h2 := mul_le_mul_of_nonneg_left h hp.one_sub.1
         linarith
@@ -75,14 +72,9 @@ theorem dotProduct_mul_rotate : x ⬝ᵥ (y * z) = z ⬝ᵥ (x * y) := by
 
 theorem dotProduct_mul_comm : x ⬝ᵥ (y * z) = x ⬝ᵥ (z * y) := congrArg (x ⬝ᵥ ·) (mul_comm y z)
 
-#check smul_eq_mul
-#check List.map_inj.mp rfl
-
 theorem _root_.const_mul_eq_smul {X : Ω → W} : (fun _ ↦ c) * X = c • X := rfl
 
--- TODO(mathlib): a literal alias of Mathlib's `dotProduct_smul`; consider dropping it
--- and using the Mathlib name at call sites.
-theorem dotProduct_smul' : x ⬝ᵥ (c • y) = c * x ⬝ᵥ y := dotProduct_smul c x y
+-- Helpful: theorem dotProduct_smul' : x ⬝ᵥ (c • y) = c * x ⬝ᵥ y := dotProduct_smul c x y
 
 theorem dotProduct_eq_one_dotProduct_mul : x ⬝ᵥ y = 1 ⬝ᵥ (x * y) := by simp [dotProduct]
 
@@ -102,10 +94,7 @@ theorem abs_dotProduct_le_dotProduct_abs (p x : Ω → W) (hp : ∀ i, 0 ≤ p i
     _ = ∑ i, p i * |x i| := Finset.sum_congr rfl (fun i _ => abs_mul_of_nonneg (hp i))
     _ = p ⬝ᵥ fun i => |x i| := rfl
 
--- NOTE(mathlib): general Jensen is now available as `Findist.exp_convexOn_le`
--- (`MDPLib/Probability/Convexity.lean`), for any convex `f` and any distribution. This lemma
--- does NOT follow from it directly: Mathlib has no `convexOn_abs` (zero occurrences repo-wide),
--- so folding it in would first require proving `ConvexOn W Set.univ abs`. Keep it as is.
+-- TODO: Merge with the other convexity results; need to define convex_on
 theorem abs_dotProduct_le_dotProduct_abs_uniform (x : Fin n → W) (hn : 0 < n) :
     |(fun _ : Fin n => (1 : W) / n) ⬝ᵥ x| ≤ (fun _ : Fin n => (1 : W) / n) ⬝ᵥ fun i => |x i| := by
   have hpos : 0 < (n : W) := by exact_mod_cast hn

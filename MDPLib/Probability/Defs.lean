@@ -177,16 +177,16 @@ theorem indicator_comp_eq_indicatorEq : ∀i : Fin k, (𝕀 ∘ (L =ᵣ i) : Fin
 variable {B : FinRV Ω Bool}
 
 theorem indicator_eq_one_or_eq_zero {ω : Ω} : (𝕀∘B : FinRV Ω W) ω = 1 ∨ (𝕀∘B : FinRV Ω W) ω = 0 := by
-    by_cases h : B ω
-    · left; simp only [Function.comp_apply, h, indicator]
-    · right; simp only [Function.comp_apply, h, indicator]
+  by_cases h : B ω
+  · left; simp only [Function.comp_apply, h, indicator]
+  · right; simp only [Function.comp_apply, h, indicator]
 
 /-- Indicator is 0 or 1 -/
 theorem indicator_nonneg : (0 : FinRV Ω W) ≤ 𝕀∘B := by
-    intro ω; unfold 𝕀 indicator; by_cases h : B ω; repeat simp [h]
+  intro ω; unfold 𝕀 indicator; by_cases h : B ω; repeat simp [h]
 
-theorem indicator_le_one : (𝕀∘B : FinRV Ω W) ≤ 1 :=
-    by unfold 𝕀 indicator; intro ω; by_cases h : B ω; repeat simp [h]
+theorem indicator_le_one : (𝕀∘B : FinRV Ω W) ≤ 1 := by
+  unfold 𝕀 indicator; intro ω; by_cases h : B ω; repeat simp [h]
 
 variable {c : W} {X : FinRV Ω W}
 
@@ -198,9 +198,9 @@ theorem eq_sum_mul_indicatorEq (X : FinRV Ω W) (L : FinRV Ω (Fin k)) : X = ∑
 omit [Nonempty Ω] in
 theorem indicator_one : 𝕀 ∘ (1 : Ω → Bool) = (1 : Ω → W) := by ext; simp [𝕀, indicator, Bool.rec_eq] 
 
-theorem indicator_add_indicator_compl_eq_one : (𝕀∘B) + (𝕀∘Bᶜ) = (1 : FinRV Ω W) :=
-    by ext ω; unfold 𝕀 indicator
-       by_cases h : B ω <;> simp [h]
+theorem indicator_add_indicator_compl_eq_one : (𝕀∘B) + (𝕀∘Bᶜ) = (1 : FinRV Ω W) := by
+  ext ω; unfold 𝕀 indicator
+  by_cases h : B ω <;> simp [h]
 
 variable {X Y: FinRV Ω W} {Xs : Fin k → FinRV Ω W}
 
@@ -209,8 +209,8 @@ theorem rv_prod_sum_additive  : ∑ i, Y * (Xs i) = Y * (∑ i, Xs i) :=
 
 variable {g : Fin k → W}
 
-theorem comp_mul_indicatorEq (i) : (g ∘ L) * (L =ᵢ i) = (g i) • (L =ᵢ i) := 
-    by ext ω; by_cases h : L ω = i <;> simp [h] 
+theorem comp_mul_indicatorEq (i) : (g ∘ L) * (L =ᵢ i) = (g i) • (L =ᵢ i) := by
+  ext ω; by_cases h : L ω = i <;> simp [h] 
 
 -- assume enumerability of Ω from here because we need a probability space
 variable [FinEnum Ω] [LinearOrder V]
@@ -257,9 +257,9 @@ def support (P : Findist W Ω) : Finset Ω := Finset.univ.filter (fun ω => P.p 
 /-- Values of X with positive probability -/
 def atoms {V : Type} [DecidableEq V] (P : Findist W Ω) (X : FinRV Ω V) : Finset V := P.support.image X
 
-theorem probability_one : ℙ[1 // P] = 1 :=
-    by rewrite [probability, indicator_one, dotProduct_comm]
-       exact P.sum_eq_one
+theorem probability_one : ℙ[1 // P] = 1 := by
+  rewrite [probability, indicator_one, dotProduct_comm]
+  exact P.sum_eq_one
 
 example {a b : W} (h : 0 ≤ a) (h2 : 0 ≤ b) : 0 ≤ a * b :=  mul_nonneg h h2
 
@@ -268,7 +268,7 @@ variable {P : Findist W Ω} {B : FinRV Ω Bool}
 theorem probability_congr {A : FinRV Ω Bool} (h : A = B) : ℙ[A // P] = ℙ[B // P] := congrArg (probability P) h
 
 theorem mul_eq_zero_of_probability_eq_zero (h : ℙ[B // P] = 0) : (P.p * (𝕀∘B) = 0) := by
-    exact Matrix.mul_eq_zero_of_dotProduct_eq_zero P.nonneg indicator_nonneg h
+  exact Matrix.mul_eq_zero_of_dotProduct_eq_zero P.nonneg indicator_nonneg h
 
 ------------------------------ IsPMF ---------------------------
 
@@ -375,21 +375,21 @@ theorem expect_mono (h: X ≤ Y)  : 𝔼[X // P] ≤ 𝔼[Y // P] := dotProduct_
 
 
 theorem expect_eq_sum_mul_indicatorEq : 𝔼[X // P] = ∑ i, 𝔼[X * (L =ᵢ i) // P] := by 
-    nth_rewrite 1 [eq_sum_mul_indicatorEq X L]
-    rw [expect_sum]
+  nth_rewrite 1 [eq_sum_mul_indicatorEq X L]
+  rw [expect_sum]
 
 /-- Expectation of a conditional constant. Only when probability is positive.  -/
 theorem expectCond_comp (i) (h : ℙ[L =ᵣ i //   P] ≠ 0) : 𝔼[g ∘ L | L =ᵣ i // P] = g i := by 
-    unfold expectCond
-    rw [indicator_comp_eq_indicatorEq, comp_mul_indicatorEq i, expect_smul, ←indicator_comp_eq_indicatorEq, ←probability_eq_expect_indicator]
-    simp [h, ne_eq, not_false_eq_true]
+  unfold expectCond
+  rw [indicator_comp_eq_indicatorEq, comp_mul_indicatorEq i, expect_smul, ←indicator_comp_eq_indicatorEq, ←probability_eq_expect_indicator]
+  simp [h, ne_eq, not_false_eq_true]
 
-theorem expectCond_mul_probability  : 𝔼[X | B // P] * ℙ[B // P] = 𝔼[X * (𝕀 ∘ B) // P] :=
-  by unfold expectCond 
-     by_cases h: ℙ[B//P] = 0
-     · rw [h, mul_zero, expect,Matrix.dotProduct_mul_comm, Matrix.dotProduct_mul_rotate, mul_eq_zero_of_probability_eq_zero h]
-       exact (dotProduct_zero X).symm 
-     · simp_all 
+theorem expectCond_mul_probability  : 𝔼[X | B // P] * ℙ[B // P] = 𝔼[X * (𝕀 ∘ B) // P] := by
+  unfold expectCond 
+  by_cases h: ℙ[B//P] = 0
+  · rw [h, mul_zero, expect,Matrix.dotProduct_mul_comm, Matrix.dotProduct_mul_rotate, mul_eq_zero_of_probability_eq_zero h]
+    exact (dotProduct_zero X).symm 
+  · simp_all 
 
 end Expectation_properties
 

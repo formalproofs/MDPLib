@@ -45,13 +45,13 @@ def aboveQuantileSet (α : Set.Ico (0:W) 1) : Finset V :=
 @[to_dual (dont_translate := W)]
 theorem aboveQuantileSet_nonempty (α : Set.Ico (0:W) 1) :
     (aboveQuantileSet (Ω := Ω) P X α).Nonempty := by
-    apply Finset.filter_nonempty_iff.mpr
-    use X.minQuark
-    constructor
-    · exact minQuark_mem_quarks
-    · have h : ℙ[X <ᵣ X.minQuark // P] = 0 := probability_lt_minQuark
-      rewrite [h]
-      exact α.2.1 
+  apply Finset.filter_nonempty_iff.mpr
+  use X.minQuark
+  constructor
+  · exact minQuark_mem_quarks
+  · have h : ℙ[X <ᵣ X.minQuark // P] = 0 := probability_lt_minQuark
+    rewrite [h]
+    exact α.2.1 
       
 /-- Computes the maximum quantile value -/
 @[to_dual (dont_translate := W)]
@@ -65,52 +65,44 @@ end Definition
 
 variable {P : Findist W Ω} {X Y : FinRV Ω V} {α : W} {q v : V}
 
--- TODO(naming): two family-wide issues in this section.
---  * Statements use `≥` (`le_probability_leq_of_mem_quantile`, `probability_geq_of_mem_quantile`,
---    `mem_quantile_iff`, `mem_quantileLower_iff`) although `IsQuantile`/`IsQuantileLower` are now
---    stated with `≤`; Mathlib style is `α ≤ ℙ[...]`, which also removes the `suffices … from this`
---    workarounds in the proofs.
---  * Names drop the relation when a probability is compared with `α`: `probability_lt_of_mem_quantile`
---    (`ℙ[X <ᵣ q] ≤ α`), `probability_geq_of_mem_quantile` (`1 - α ≤ ℙ[X ≥ᵣ q]`),
---    `mem_quantile(Lower)_of_probability_lt`, `mem_quantileLower_iff_probability_lt`. Mathlib-style:
---    `probability_lt_le_of_mem_quantile`, `one_sub_le_probability_geq_of_mem_quantile`,
---    `mem_quantile_of_probability_lt_le`, … -- as `le_probability_leq_of_mem_quantile` already does.
 section Basic
 
-theorem le_probability_leq_of_mem_quantile : q ∈ quantile P X α → ℙ[X ≤ᵣ q // P ] ≥ α := by simp_all [quantile, IsQuantile]
+theorem le_probability_leq_of_mem_quantile : q ∈ quantile P X α → α ≤ ℙ[X ≤ᵣ q // P ] := by 
+  simp_all [quantile, IsQuantile]
 
-theorem probability_geq_of_mem_quantile : q ∈ quantile P X α → ℙ[X ≥ᵣ q // P] ≥ 1 - α := by simp_all [quantile, IsQuantile]
+theorem probability_geq_of_mem_quantile : q ∈ quantile P X α → 1 - α ≤ ℙ[X ≥ᵣ q // P] := by 
+  simp_all [quantile, IsQuantile]
 
-theorem mem_quantile_iff : q ∈ quantile P X α ↔ ℙ[X ≤ᵣ q // P] ≥ α ∧ ℙ[X ≥ᵣ q // P] ≥ 1 - α := by simp_all [quantile, IsQuantile]
+theorem mem_quantile_iff : q ∈ quantile P X α ↔ α ≤ ℙ[X ≤ᵣ q // P] ∧ 1 - α ≤ ℙ[X ≥ᵣ q // P] := by simp_all [quantile, IsQuantile]
 
 theorem notMem_quantile_iff : q ∉ quantile P X α ↔ ℙ[ X ≤ᵣ q // P ] < α ∨ ℙ[ X ≥ᵣ q // P] < 1 - α := by
-    constructor; repeat intro h2; grind [mem_quantile_iff]
+  constructor; repeat intro h2; grind [mem_quantile_iff]
 
 theorem mem_quantileLower_iff : q ∈ quantileLower P X α ↔ ℙ[X ≥ᵣ q // P] ≥ 1 - α := by simp_all [quantileLower, IsQuantileLower]
 
-theorem mem_quantileLower_iff_probability_lt : q ∈ quantileLower P X α ↔ ℙ[X <ᵣ q // P] ≤ α :=
-    by constructor
-       · intro h; have := mem_quantileLower_iff.mp h; rw [probability_lt_eq_one_sub]; linarith
-       · intro h; rw [probability_lt_eq_one_sub] at h;
-         suffices  ℙ[X≥ᵣq // P] ≥ 1-α from this
-         linarith
+theorem mem_quantileLower_iff_probability_lt : q ∈ quantileLower P X α ↔ ℙ[X <ᵣ q // P] ≤ α := by
+  constructor
+  · intro h; have := mem_quantileLower_iff.mp h; rw [probability_lt_eq_one_sub]; linarith
+  · intro h; rw [probability_lt_eq_one_sub] at h;
+    suffices  ℙ[X≥ᵣq // P] ≥ 1-α from this
+    linarith
 
-theorem probability_lt_of_mem_quantile (h : q ∈ quantile P X α) : ℙ[ X <ᵣ q // P] ≤ α :=
-  by have h1 := probability_geq_of_mem_quantile h
-     rewrite [probability_ge_eq_one_sub] at h1
-     linarith
+theorem probability_lt_of_mem_quantile (h : q ∈ quantile P X α) : ℙ[ X <ᵣ q // P] ≤ α := by
+  have h1 := probability_geq_of_mem_quantile h
+  rewrite [probability_ge_eq_one_sub] at h1
+  linarith
 
 
-theorem mem_quantile_of_probability_lt (h1 : α ≤ ℙ[X ≤ᵣ q // P]) (h2 : ℙ[X <ᵣ q // P] ≤ α) : q ∈ quantile P X α :=
-    by have h3 : 1 - α ≤ ℙ[ X ≥ᵣ q // P] := by rw [probability_ge_eq_one_sub]; linarith
-       exact mem_quantile_iff.mpr ⟨h1, h3⟩
+theorem mem_quantile_of_probability_lt (h1 : α ≤ ℙ[X ≤ᵣ q // P]) (h2 : ℙ[X <ᵣ q // P] ≤ α) : q ∈ quantile P X α := by
+  have h3 : 1 - α ≤ ℙ[ X ≥ᵣ q // P] := by rw [probability_ge_eq_one_sub]; linarith
+  exact mem_quantile_iff.mpr ⟨h1, h3⟩
 
-theorem mem_quantileLower_of_probability_lt (h1 : ℙ[ X <ᵣ q // P] ≤ α) : q ∈ quantileLower P X α :=
-    by have h2 : ℙ[X ≥ᵣ q // P] ≥ 1 - α := by rw [probability_ge_eq_one_sub]; linarith
-       exact mem_quantileLower_iff.mpr h2
+theorem mem_quantileLower_of_probability_lt (h1 : ℙ[ X <ᵣ q // P] ≤ α) : q ∈ quantileLower P X α := by
+  have h2 : ℙ[X ≥ᵣ q // P] ≥ 1 - α := by rw [probability_ge_eq_one_sub]; linarith
+  exact mem_quantileLower_iff.mpr h2
 
-theorem IsQuantile.isQuantileLower : IsQuantile P X α v → IsQuantileLower P X α v :=
-    by simp[IsQuantile, IsQuantileLower]
+theorem IsQuantile.isQuantileLower : IsQuantile P X α v → IsQuantileLower P X α v := by
+  simp[IsQuantile, IsQuantileLower]
 
 theorem quantile_subset_quantileLower : quantile P X α ⊆ quantileLower P X α := fun _ => IsQuantile.isQuantileLower
 
@@ -134,11 +126,6 @@ theorem mem_quantile_neg_iff : q ∈ quantile P X α ↔ (-q) ∈ quantile P (-X
 
 end Negation 
 
-section Bounds 
-
-
-end Bounds 
-
 
 -- TODO(naming): Basic.lean puts monotone-transformation lemmas in the hypothesis' namespace
 -- (`Monotone.probability_le`, `StrictMono.probability_ge`); this section (and VaR's
@@ -149,43 +136,43 @@ section Transformations
 variable {f : V → V}
 
 -- the reverse implications of the following results do not hold
-theorem mem_quantile_comp_of_monotone (hm : Monotone f) : q ∈ quantile P X α → (f q) ∈ quantile P (f ∘ X) α := by
-    intro h; grw [mem_quantile_iff, hm.probability_le, hm.probability_geq] at h; exact h
+theorem Monotone.mem_quantile_trans (hm : Monotone f) : q ∈ quantile P X α → (f q) ∈ quantile P (f ∘ X) α := by
+  intro h; grw [mem_quantile_iff, hm.probability_le, hm.probability_geq] at h; exact h
 
-theorem mem_quantile_comp_iff_of_strictMono (hm : StrictMono f) : q ∈ quantile P X α ↔ (f q) ∈ quantile P (f ∘ X) α := by 
-    rw [mem_quantile_iff, mem_quantile_iff, hm.probability_le, hm.probability_ge]
+theorem StrictMono.mem_quantile_iff_mem_quantile_trans (hm : StrictMono f) : q ∈ quantile P X α ↔ (f q) ∈ quantile P (f ∘ X) α := by 
+  rw [mem_quantile_iff, mem_quantile_iff, hm.probability_le, hm.probability_ge]
 
-theorem mem_quantileLower_comp_of_monotone (hm : Monotone f) : q ∈ quantileLower P X α → (f q) ∈ quantileLower P (f ∘ X) α := by
-    intro h; grw [mem_quantileLower_iff, hm.probability_geq] at h; exact h
+theorem Monotone.mem_quantileLower_trans (hm : Monotone f) : q ∈ quantileLower P X α → (f q) ∈ quantileLower P (f ∘ X) α := by
+  intro h; grw [mem_quantileLower_iff, hm.probability_geq] at h; exact h
 
-theorem mem_quantileLower_comp_iff_of_strictMono (hm : StrictMono f) : q ∈ quantileLower P X α ↔ (f q) ∈ quantileLower P (f ∘ X) α := by 
-    rw [mem_quantileLower_iff, mem_quantileLower_iff, hm.probability_ge]
+theorem StrictMono.mem_quantileLower_iff_mem_quantileLower_trans (hm : StrictMono f) : q ∈ quantileLower P X α ↔ (f q) ∈ quantileLower P (f ∘ X) α := by 
+  rw [mem_quantileLower_iff, mem_quantileLower_iff, hm.probability_ge]
 
 -- set transformations
 theorem image_quantile_subset_quantile_comp_of_monotone (hm : Monotone f) : f '' quantile P X α ⊆  quantile P (f∘X) α := by
-    intro q ⟨x, hx⟩ 
-    rw [←hx.2] 
-    exact mem_quantile_comp_of_monotone hm hx.1 
+  intro q ⟨x, hx⟩ 
+  rw [←hx.2] 
+  exact Monotone.mem_quantile_trans hm hx.1 
 
 theorem image_quantileLower_subset_quantileLower_comp_of_monotone (hm : Monotone f) : f '' quantileLower P X α ⊆  quantileLower P (f∘X) α := by
-    intro q ⟨x, hx⟩ 
-    rw [←hx.2] 
-    exact mem_quantileLower_comp_of_monotone hm hx.1 
+  intro q ⟨x, hx⟩ 
+  rw [←hx.2] 
+  exact Monotone.mem_quantileLower_trans hm hx.1 
 
 -- this property only holds for a discrete random variable 
 theorem isCofinalFor_quantile_comp_image_of_monotone (hm : Monotone f) : IsCofinalFor (quantile P (f∘X) α) (f '' quantile P X α) := by 
-    unfold IsCofinalFor
-    intro a ha 
-    use a 
-    rewrite [mem_quantile_iff] at ha 
-    constructor
-    swap; exact le_rfl
-    refine (Set.mem_image f (quantile P X α) a).mpr ?_
-    sorry 
+  unfold IsCofinalFor
+  intro a ha 
+  use a 
+  rewrite [mem_quantile_iff] at ha 
+  constructor
+  swap; exact le_rfl
+  refine (Set.mem_image f (quantile P X α) a).mpr ?_
+  sorry 
 
 -- this property only holds for a discrete random variable 
 theorem isCoinitialFor_quantile_comp_image_of_monotone (hm : Monotone f) : IsCoinitialFor (quantile P (f∘X) α) (f '' quantile P X α) := by 
-    sorry 
+  sorry 
 
 end Transformations
 

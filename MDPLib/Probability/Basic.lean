@@ -39,10 +39,10 @@ variable {Ω : Type} [FinEnum Ω] {p x : Ω → W}
 /-- If a dot product with a nonnegative vector is positive, some coordinate of the
     vector is positive. -/
 theorem exists_pos_of_dotProduct_pos (h1 : 0 ≤ p) (h : 0 < p ⬝ᵥ x) : ∃ ω, 0 < x ω := by
-    by_contra! hcon
-    have h2 := dotProduct_le_dotProduct_of_nonneg_left hcon h1   
-    rw [dotProduct_zero'] at h2
-    order 
+  by_contra! hcon
+  have h2 := dotProduct_le_dotProduct_of_nonneg_left hcon h1   
+  rw [dotProduct_zero'] at h2
+  order 
 
 end General
 
@@ -51,14 +51,14 @@ open FinRV
 
 variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {P : Findist W Ω} {B : FinRV Ω Bool}
 
-theorem probability_nonneg : 0 ≤ ℙ[B // P] := 
-    by rw [probability_eq_expect_indicator]
-       calc 0 = 𝔼[0 //P] := expect_const.symm 
-            _ ≤ 𝔼[𝕀 ∘ B//P] := expect_mono indicator_nonneg
+theorem probability_nonneg : 0 ≤ ℙ[B // P] := by
+  rw [probability_eq_expect_indicator]
+  calc 0 = 𝔼[0 //P] := expect_const.symm 
+       _ ≤ 𝔼[𝕀 ∘ B//P] := expect_mono indicator_nonneg
        
 
-theorem probability_le_one : ℙ[B // P] ≤ 1 := 
-    by grw [probability_eq_expect_indicator, expect_mono indicator_le_one, expect_one]
+theorem probability_le_one : ℙ[B // P] ≤ 1 := by
+  grw [probability_eq_expect_indicator, expect_mono indicator_le_one, expect_one]
 
 theorem isProb_probability (P : Findist W Ω) : IsProb ℙ[B // P] := ⟨probability_nonneg, probability_le_one⟩
 
@@ -75,33 +75,33 @@ variable {Ω : Type} [Nonempty Ω] {V : Type} [LinearOrder V] {X Y : FinRV Ω V}
 
 @[to_dual (dont_translate := W) indicator_geq_mono]
 theorem indicator_leq_mono (h1 : X ≤ Y) (h2: t₁ ≤ t₂) : (𝕀 ∘ (Y ≤ᵣ t₁) : FinRV Ω W) ≤ 𝕀 ∘ (X ≤ᵣ t₂) := by 
-    intro ω   
-    by_cases h3 : Y ω ≤ t₁
-    · simp [FinRV.leq, 𝕀, indicator, h3, (le_trans (le_trans (h1 ω) h3) h2)] 
-    · by_cases h5 : X ω ≤ t₂
-      repeat simp [h3, h5, 𝕀, indicator] 
+  intro ω   
+  by_cases h3 : Y ω ≤ t₁
+  · simp [FinRV.leq, 𝕀, indicator, h3, (le_trans (le_trans (h1 ω) h3) h2)] 
+  · by_cases h5 : X ω ≤ t₂
+    repeat simp [h3, h5, 𝕀, indicator] 
 
 @[to_dual (dont_translate := W) indicator_gt_mono]
 theorem indicator_lt_mono (h1 : X ≤ Y) (h2: t₁ ≤ t₂) : (𝕀 ∘ (Y <ᵣ t₁) : FinRV Ω W) ≤ 𝕀 ∘ (X <ᵣ t₂) := by 
-    intro ω   
-    by_cases h3 : Y ω < t₁
-    · have h4 : X ω < t₂ := 
-        calc X ω ≤ Y ω := h1 ω
-             _ < t₁ := h3
-             _ ≤ t₂ := h2 
-      simp [FinRV.lt, 𝕀, indicator, h3, h4] 
-    · by_cases h5 : X ω < t₂
-      repeat simp [h3, h5, 𝕀, indicator] 
+  intro ω   
+  by_cases h3 : Y ω < t₁
+  · have h4 : X ω < t₂ := 
+      calc X ω ≤ Y ω := h1 ω
+           _ < t₁ := h3
+           _ ≤ t₂ := h2 
+    simp [FinRV.lt, 𝕀, indicator, h3, h4] 
+  · by_cases h5 : X ω < t₂
+    repeat simp [h3, h5, 𝕀, indicator] 
 
-theorem gt_of_lr_of_geq {t₁ t₂ : V} (h : t₁ < t₂) (ω) (hω : (X ≥ᵣ t₂) ω ) : (X >ᵣ t₁) ω :=
-    by simp [FinRV.gt, FinRV.geq] at hω ⊢
-       order
+theorem gt_of_lr_of_geq {t₁ t₂ : V} (h : t₁ < t₂) (ω) (hω : (X ≥ᵣ t₂) ω ) : (X >ᵣ t₁) ω := by
+  simp [FinRV.gt, FinRV.geq] at hω ⊢
+  order
 
 variable [FinEnum Ω] {P : Findist W Ω} {A B : FinRV Ω Bool}
 
 @[to_dual geq_minQuark]
-theorem leq_maxQuark : (X ≤ᵣ X.maxQuark) = 1 :=
-    by ext ω; simp [le_maxQuark ω, Bool.one_eq_true]
+theorem leq_maxQuark : (X ≤ᵣ X.maxQuark) = 1 := by
+  ext ω; simp [le_maxQuark ω, Bool.one_eq_true]
 
 -- results for discrete probability distributions
 section Atomic 
@@ -109,10 +109,10 @@ section Atomic
 variable (P : Findist W Ω) (X : FinRV Ω V) (t : V)
 
 theorem _root_.Findist.exists_eq_of_probability_pos {b : V} (h : 0 < ℙ[X =ᵣ b // P]) : ∃ω, X ω = b := by 
-    obtain ⟨ω, hω⟩ : ∃ω, (𝕀 ∘ (X=ᵣb)) ω > 0 := exists_pos_of_dotProduct_pos (P.nonneg) h 
-    use ω
-    by_contra!
-    simp_all [𝕀, indicator]
+  obtain ⟨ω, hω⟩ : ∃ω, (𝕀 ∘ (X=ᵣb)) ω > 0 := exists_pos_of_dotProduct_pos (P.nonneg) h 
+  use ω
+  by_contra!
+  simp_all [𝕀, indicator]
 
 
 section QuarkSubMax
@@ -152,8 +152,8 @@ theorem succQuark_nogap_ind' {ω} (hty : X ω < X.succQuark t h) : X ω ≤ t :=
 
 @[to_dual] -- predQuark_gtrv_eq_gerv
 theorem succQuark_lt_eq_le {t : V} (h : t < X.maxQuark) : (X <ᵣ X.succQuark t h) = (X ≤ᵣ t) := by
-   ext ω; rw [FinRV.leq, FinRV.lt, decide_eq_decide]
-   exact ⟨succQuark_nogap_ind' X h, (lt_of_le_of_lt · (succQuark_gt X h))⟩
+  ext ω; rw [FinRV.leq, FinRV.lt, decide_eq_decide]
+  exact ⟨succQuark_nogap_ind' X h, (lt_of_le_of_lt · (succQuark_gt X h))⟩
 
 @[to_dual geq_eq_one_of_le_minQuark]
 theorem leq_eq_one_of_maxQuark_le (h : X.maxQuark ≤ t) : (X ≤ᵣ t) = 1 := 
@@ -189,36 +189,36 @@ variable {f : V → V} {x : V}
 
 omit [FinEnum Ω] in 
 @[to_dual (dont_translate := Ω) geq_le_comp_geq_of_monotone]
-theorem leq_le_comp_leq_of_monotone (hm : Monotone f) : (X ≤ᵣ x) ≤ (f ∘ X ≤ᵣ f x) := 
-    by intro ω; rw [Bool.le_iff_imp]; simpa using fun a ↦ hm a
+theorem leq_le_comp_leq_of_monotone (hm : Monotone f) : (X ≤ᵣ x) ≤ (f ∘ X ≤ᵣ f x) := by
+  intro ω; rw [Bool.le_iff_imp]; simpa using fun a ↦ hm a
 
 
 omit [FinEnum Ω] in 
 @[to_dual (dont_translate := Ω) geq_le_comp_leq_of_antitone]
-theorem leq_le_comp_geq_of_antitone (hm : Antitone f) : (X ≤ᵣ x) ≤ (f ∘ X ≥ᵣ f x) := 
-    by intro ω; rw [Bool.le_iff_imp]; simpa using fun a ↦ hm a
+theorem leq_le_comp_geq_of_antitone (hm : Antitone f) : (X ≤ᵣ x) ≤ (f ∘ X ≥ᵣ f x) := by
+  intro ω; rw [Bool.le_iff_imp]; simpa using fun a ↦ hm a
 
 omit [FinEnum Ω] in 
 @[to_dual geq_eq_comp_geq_of_strictMono]
-theorem leq_eq_comp_leq_of_strictMono (hm : StrictMono f) : (X ≤ᵣ x) = (f ∘ X ≤ᵣ f x) := 
-    by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.le_iff_le.symm
+theorem leq_eq_comp_leq_of_strictMono (hm : StrictMono f) : (X ≤ᵣ x) = (f ∘ X ≤ᵣ f x) := by
+  ext ω; rw [Bool.eq_iff_iff]; simpa using hm.le_iff_le.symm
 
 omit [FinEnum Ω] in 
 @[to_dual geq_eq_comp_leq_of_strictAnti]
-theorem leq_eq_comp_geq_of_strictAnti (hm : StrictAnti f) : (X ≤ᵣ x) = (f ∘ X ≥ᵣ f x) := 
-    by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.le_iff_ge.symm
+theorem leq_eq_comp_geq_of_strictAnti (hm : StrictAnti f) : (X ≤ᵣ x) = (f ∘ X ≥ᵣ f x) := by
+  ext ω; rw [Bool.eq_iff_iff]; simpa using hm.le_iff_ge.symm
 
 --- LT and GT (to dual)
 
 omit [FinEnum Ω] in 
 @[to_dual gt_eq_comp_gt_of_strictMono]
-theorem lt_eq_comp_lt_of_strictMono (hm : StrictMono f) : (X <ᵣ x) = (f ∘ X <ᵣ f x) := 
-    by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.lt_iff_lt.symm
+theorem lt_eq_comp_lt_of_strictMono (hm : StrictMono f) : (X <ᵣ x) = (f ∘ X <ᵣ f x) := by
+  ext ω; rw [Bool.eq_iff_iff]; simpa using hm.lt_iff_lt.symm
 
 omit [FinEnum Ω] in 
 @[to_dual gt_eq_comp_lt_of_strictAnti]
-theorem lt_eq_comp_gt_of_strictAnti (hm : StrictAnti f) : (X <ᵣ x) = (f ∘ X >ᵣ f x) := 
-    by ext ω; rw [Bool.eq_iff_iff]; simpa using hm.lt_iff_gt.symm
+theorem lt_eq_comp_gt_of_strictAnti (hm : StrictAnti f) : (X <ᵣ x) = (f ∘ X >ᵣ f x) := by
+  ext ω; rw [Bool.eq_iff_iff]; simpa using hm.lt_iff_gt.symm
 
 end Monotone
 
@@ -293,12 +293,12 @@ variable {Ω : Type} [FinEnum Ω] [Nonempty Ω] {P : Findist W Ω} {A B C : FinR
 variable {V : Type} [LinearOrder V] {X Y : FinRV Ω V} {t t₁ t₂ : V}
 
 
-theorem probability_add_probability_compl : ℙ[B // P] + ℙ[Bᶜ // P] = 1 :=
-    by rw [probability_eq_expect_indicator, probability_eq_expect_indicator, ←expect_add, indicator_add_indicator_compl_eq_one]
-       exact expect_one
+theorem probability_add_probability_compl : ℙ[B // P] + ℙ[Bᶜ // P] = 1 := by
+  rw [probability_eq_expect_indicator, probability_eq_expect_indicator, ←expect_add, indicator_add_indicator_compl_eq_one]
+  exact expect_one
 
-theorem probability_compl_eq_one_sub : ℙ[Bᶜ // P] = 1 - ℙ[B // P] :=
-    by rw [←probability_add_probability_compl (P:=P) (B:=B)]; ring
+theorem probability_compl_eq_one_sub : ℙ[Bᶜ // P] = 1 - ℙ[B // P] := by
+  rw [←probability_add_probability_compl (P:=P) (B:=B)]; ring
 
 @[to_dual (relevant_arg := V) (dont_translate := Ω) probability_ge_lt_one]
 theorem probability_le_gt_one : ℙ[X ≤ᵣ t // P] + ℙ[X >ᵣ t // P] = 1 := by
@@ -330,29 +330,29 @@ theorem probability_lt_mono : X ≤ Y → t₁ ≤ t₂ → ℙ[Y <ᵣ t₁ // P
   exact expect_mono (indicator_lt_mono hxy ht)
 
 theorem probability_leq_le_probability_lt {q : V} (h : t < q) : ℙ[X ≤ᵣ t // P] ≤ ℙ[X <ᵣ q // P] := by 
-     unfold probability 
-     apply Finset.sum_le_sum
-     intro ω hω
-     have h2 : (𝕀 ∘ (X ≤ᵣ t) : FinRV Ω W) ω ≤ (𝕀 ∘ (X <ᵣ q) : FinRV Ω W) ω :=
-       by by_cases h3 : X ω ≤ t
-          · have h4 : X ω < q := lt_of_le_of_lt h3 h
-            simp [FinRV.leq, FinRV.lt, 𝕀, indicator, Function.comp, h3, h4]
-          · simp [𝕀, indicator, FinRV.leq, FinRV.lt, Function.comp, h3]
-            by_cases h5 : X ω < q <;> simp [h5] 
-     exact mul_le_mul_of_nonneg_left h2 (P.nonneg ω)
+  unfold probability 
+  apply Finset.sum_le_sum
+  intro ω hω
+  have h2 : (𝕀 ∘ (X ≤ᵣ t) : FinRV Ω W) ω ≤ (𝕀 ∘ (X <ᵣ q) : FinRV Ω W) ω := by
+    by_cases h3 : X ω ≤ t
+    · have h4 : X ω < q := lt_of_le_of_lt h3 h
+      simp [FinRV.leq, FinRV.lt, 𝕀, indicator, Function.comp, h3, h4]
+    · simp [𝕀, indicator, FinRV.leq, FinRV.lt, Function.comp, h3]
+      by_cases h5 : X ω < q <;> simp [h5] 
+  exact mul_le_mul_of_nonneg_left h2 (P.nonneg ω)
 
 @[to_dual (relevant_arg := V) probability_geq_minQuark]
 theorem probability_leq_maxQuark : ℙ[X ≤ᵣ X.maxQuark // P] = 1 := by rw [leq_maxQuark]; exact probability_one P
 
 @[to_dual (relevant_arg := V) probability_gt_maxQuark]
 theorem probability_lt_minQuark : ℙ[X <ᵣ X.minQuark // P] = 0 := by
-    rw [probability_lt_eq_one_sub, probability_geq_minQuark]; exact sub_self 1
+  rw [probability_lt_eq_one_sub, probability_geq_minQuark]; exact sub_self 1
 
 theorem lt_maxQuark_of_probability_leq_lt_one {t : V} (h : ℙ[X ≤ᵣ t // P] < 1) : t < X.maxQuark := by 
-       by_contra! hcontra
-       have h1 := probability_le_mono (P := P) (le_refl X) hcontra
-       rw [probability_leq_maxQuark] at h1
-       exact not_le_of_gt h h1
+  by_contra! hcontra
+  have h1 := probability_le_mono (P := P) (le_refl X) hcontra
+  rw [probability_leq_maxQuark] at h1
+  exact not_le_of_gt h h1
 
 section Rounding ---results for discrete probability distributions
 
@@ -480,17 +480,17 @@ def imageList (X : FinRV Ω V) : List V := List.dedup ((FinEnum.toList Ω).map X
 
 /-- The quarks of `X` equal the `toFinset` of its `imageList`. -/
 theorem quarks_eq_imageList_toFinset (X : FinRV Ω V) : X.quarks = X.imageList.toFinset := by
-    ext y
-    simp [FinRV.imageList]
+  ext y
+  simp [FinRV.imageList]
 
 theorem sum_image_univ_eq_sum_imageList [AddCommMonoid V] (f : V → V) :
     (∑ y ∈ X.quarks, f y) = ((X.imageList).map f).sum := by
-      rw [quarks_eq_imageList_toFinset]
-      exact List.sum_toFinset f (List.nodup_dedup _)
+  rw [quarks_eq_imageList_toFinset]
+  exact List.sum_toFinset f (List.nodup_dedup _)
 
 theorem apply_mem_imageList (ω : Ω) : X ω ∈ X.imageList := by
-    simp only [FinRV.imageList, List.mem_dedup, List.mem_map]
-    exact ⟨ω, FinEnum.mem_toList ω, rfl⟩
+  simp only [FinRV.imageList, List.mem_dedup, List.mem_map]
+  exact ⟨ω, FinEnum.mem_toList ω, rfl⟩
 
 theorem exists_getElem_imageList (ω) : ∃ i : Fin X.imageList.length, X ω = X.imageList[i] := 
   List.exists_mem_iff_get.mp ⟨X ω, ⟨apply_mem_imageList ω, rfl⟩⟩
@@ -516,7 +516,7 @@ theorem eq_getElem_iff_imageIdxOf_eq {ω i} : X ω = X.imageList[i] ↔ X.imageI
 
 theorem sum_image_univ_eq_sum_fin [AddCommMonoid V] (f : V → V) : 
     ∑ y ∈ X.quarks, f y = ∑ i : Fin X.imageList.length, f (X.imageList[i]) := by 
-      rw [sum_image_univ_eq_sum_imageList, ← List.ofFn_getElem_eq_map, List.sum_ofFn]; rfl
+  rw [sum_image_univ_eq_sum_imageList, ← List.ofFn_getElem_eq_map, List.sum_ofFn]; rfl
       
 end FinRV
 
@@ -525,15 +525,15 @@ open FinRV
 
 
 /-- expect_comp_eq_sum: The law of the unconscious statistician (or similar) -/
-theorem expect_comp_eq_sum : 𝔼[g ∘ L // P ] = ∑ i, ℙ[L =ᵣ i // P] * (g i) :=
-  by rewrite [expect_eq_sum_mul_indicatorEq (X := g ∘ L) (L := L) ]
-     apply Fintype.sum_congr
-     intro i
-     rewrite [←indicator_comp_eq_indicatorEq, ←expectCond_mul_probability (X := g ∘ L) ]
-     by_cases! h : ℙ[L =ᵣ i // P] = 0 
-     · rw [h];  simp 
-     · rw [expectCond_comp i h ]
-       ring
+theorem expect_comp_eq_sum : 𝔼[g ∘ L // P ] = ∑ i, ℙ[L =ᵣ i // P] * (g i) := by
+  rewrite [expect_eq_sum_mul_indicatorEq (X := g ∘ L) (L := L) ]
+  apply Fintype.sum_congr
+  intro i
+  rewrite [←indicator_comp_eq_indicatorEq, ←expectCond_mul_probability (X := g ∘ L) ]
+  by_cases! h : ℙ[L =ᵣ i // P] = 0 
+  · rw [h];  simp 
+  · rw [expectCond_comp i h ]
+    ring
 
 
 section Expectation
@@ -553,14 +553,14 @@ theorem expect_expectCondRV : 𝔼[𝔼[X |ᵣ L // P] // P] = 𝔼[X // P] :=
 
 /-- Shows that our definition of expectation is correct -/ 
 theorem expect_eq_sum_probability_mul : 𝔼[ X // P] = ∑ y ∈ X.quarks, (ℙ[ X =ᵣ y // P] * y) := by
-    -- Reduce to expect_comp_eq_sum: L ω is the index of X ω in X.imageList and g maps an
-    -- index back to its value, so that g ∘ L = X.
-    let L ω := X.imageIdxOf ω
-    have hgL : (fun i => X.imageList[i]) ∘ L = X := funext getElem_imageIdxOf
-    conv_lhs => rw [← hgL, expect_comp_eq_sum (P := P) (L := L)]
-    rw [sum_image_univ_eq_sum_fin]
-    refine Fintype.sum_congr _ _ fun i => ?_
-    rw [show (X =ᵣ X.imageList[i]) = (L =ᵣ i) by ext ω; simpa [L, FinRV.eq] using eq_getElem_iff_imageIdxOf_eq]
+  -- Reduce to expect_comp_eq_sum: L ω is the index of X ω in X.imageList and g maps an
+  -- index back to its value, so that g ∘ L = X.
+  let L ω := X.imageIdxOf ω
+  have hgL : (fun i => X.imageList[i]) ∘ L = X := funext getElem_imageIdxOf
+  conv_lhs => rw [← hgL, expect_comp_eq_sum (P := P) (L := L)]
+  rw [sum_image_univ_eq_sum_fin]
+  refine Fintype.sum_congr _ _ fun i => ?_
+  rw [show (X =ᵣ X.imageList[i]) = (L =ᵣ i) by ext ω; simpa [L, FinRV.eq] using eq_getElem_iff_imageIdxOf_eq]
 
 end Expectation
 
@@ -578,14 +578,14 @@ variable {P : Findist W Ω} {B : FinRV Ω Bool}
 
 /-- The law of total probabilities -/
 theorem probability_eq_sum : ℙ[B // P] =  ∑ i, ℙ[B ⊓ (L =ᵣ i) // P]  := by 
-    rewrite [probability_eq_expect_indicator, eq_sum_mul_indicatorEq (𝕀∘B : FinRV Ω W) L, expect_sum]
-    apply Fintype.sum_congr
-    intro i 
-    rewrite [probability_eq_expect_indicator] 
-    apply expect_congr
-    ext ω
-    by_cases h1 : L ω = i 
-    repeat by_cases h2 : B ω; repeat simp [h1, h2, 𝕀, indicator ]
+  rewrite [probability_eq_expect_indicator, eq_sum_mul_indicatorEq (𝕀∘B : FinRV Ω W) L, expect_sum]
+  apply Fintype.sum_congr
+  intro i 
+  rewrite [probability_eq_expect_indicator] 
+  apply expect_congr
+  ext ω
+  by_cases h1 : L ω = i 
+  repeat by_cases h2 : B ω; repeat simp [h1, h2, 𝕀, indicator ]
 
 end Findist
 

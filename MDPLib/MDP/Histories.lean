@@ -154,28 +154,28 @@ def MDP.idxToHist (M : MDP W) (t : ℕ) (i : Fin (M.numHist t)) : M.HistOfLength
       let a : Fin M.A := ⟨(sa / M.S) % M.A, Nat.mod_lt (sa/M.S) M.A_pos⟩
       let ni : ℕ := (i - sa) / M.numStateActions
       let h1 : M.numStateActions ∣ (i - sa) := Nat.dvd_sub_mod ↑i
-      let h2 : ni < M.numHist t' :=  
-        by have h := i.2
-           unfold MDP.numHist at h ⊢
-           have h6 : M.numStateActions ∣ M.S*M.numStateActions^t'.succ := 
-                  by apply Nat.dvd_mul_left_of_dvd ?_ M.S; exact Dvd.intro_left (M.numStateActions.pow t') rfl
-           have h7 : M.S*M.numStateActions^t' = M.S*M.numStateActions^t'.succ / M.numStateActions :=
-              by calc M.S*M.numStateActions^t' = M.S*M.numStateActions^t'* M.numStateActions / M.numStateActions := Eq.symm (Nat.mul_div_left (M.S*M.numStateActions^t') M.numStateActions_pos)
-                      _ = M.S*M.numStateActions^t'.succ / M.numStateActions :=  by rw [Nat.mul_assoc,←Nat.pow_succ]
-           subst ni 
-           rw [h7]
-           exact Nat.div_lt_div_of_lt_of_dvd h6 (Nat.sub_lt_of_lt h)
+      let h2 : ni < M.numHist t' := by
+        have h := i.2
+        unfold MDP.numHist at h ⊢
+        have h6 : M.numStateActions ∣ M.S*M.numStateActions^t'.succ := by
+          apply Nat.dvd_mul_left_of_dvd ?_ M.S; exact Dvd.intro_left (M.numStateActions.pow t') rfl
+        have h7 : M.S*M.numStateActions^t' = M.S*M.numStateActions^t'.succ / M.numStateActions := by
+          calc M.S*M.numStateActions^t' = M.S*M.numStateActions^t'* M.numStateActions / M.numStateActions := Eq.symm (Nat.mul_div_left (M.S*M.numStateActions^t') M.numStateActions_pos)
+               _ = M.S*M.numStateActions^t'.succ / M.numStateActions :=  by rw [Nat.mul_assoc,←Nat.pow_succ]
+        subst ni 
+        rw [h7]
+        exact Nat.div_lt_div_of_lt_of_dvd h6 (Nat.sub_lt_of_lt h)
       let h' := M.idxToHist t' ⟨ni, h2⟩
-      ⟨ h'.1.foll a s , 
-        by simp only [Hist.length, h'.2, Nat.succ_eq_add_one]; exact Nat.add_comm 1 t'⟩ 
+      ⟨ h'.1.foll a s , by
+        simp only [Hist.length, h'.2, Nat.succ_eq_add_one]; exact Nat.add_comm 1 t'⟩ 
 
 -- TODO(mathlib): = `by rw [Nat.sub_one_mul, Nat.sub_add_cancel (Nat.le_mul_of_pos_left n h)]`
 -- (`Nat.sub_one_mul` is core `Init/Data/Nat/Basic.lean:1185`). Verified. Consider dropping this
 -- lemma in favour of that one-liner at its call sites.
-lemma MDPLib.Nat.sub_one_mul_add_self (n : ℕ) {m : ℕ} (h : 0 < m) : (m-1) * n + n = m*n := 
-  by rw [Nat.sub_one_mul]
-     apply Nat.sub_add_cancel
-     exact Nat.le_mul_of_pos_left n h 
+lemma MDPLib.Nat.sub_one_mul_add_self (n : ℕ) {m : ℕ} (h : 0 < m) : (m-1) * n + n = m*n := by
+  rw [Nat.sub_one_mul]
+  apply Nat.sub_add_cancel
+  exact Nat.le_mul_of_pos_left n h 
 
 /-- Compute the index of a history  -/
 def MDP.histToIdx (M : MDP W) (h : Hist M) : Fin (M.numHist h.length) := 
@@ -184,42 +184,42 @@ def MDP.histToIdx (M : MDP W) (h : Hist M) : Fin (M.numHist h.length) :=
     | Hist.foll h' a s => 
         let n' := M.histToIdx h'
         let n := M.numStateActions * ↑n' + (a * M.S + s)
-        have h : a * M.S + s < M.numStateActions := 
-            by unfold MDP.numStateActions
-               calc a * M.S + s < a * M.S + M.S := 
-                        by grw [Nat.le_sub_one_of_lt s.2]
-                           exact Nat.add_lt_add_iff_left.mpr (Nat.sub_one_lt_of_lt  M.S_pos)
-                    _ ≤ (M.A-1) * M.S + M.S := by grw [Nat.le_sub_one_of_lt a.2]
-                    _ ≤ M.numStateActions := 
-                        by unfold MDP.numStateActions
-                           rw [MDPLib.Nat.sub_one_mul_add_self]
-                           · rw [Nat.mul_comm]
-                           · exact M.A_pos 
-        ⟨n, 
-         by have h1 : ↑n' ≤ M.numHist h'.length - 1 := Nat.le_sub_one_of_lt n'.2
-            have h2 : a * M.S + s ≤ M.numStateActions - 1 := Nat.le_sub_one_of_lt h 
-            unfold numHist at h1 ⊢
-            unfold Hist.length
-            subst n
-            rw [Nat.pow_add,←Nat.mul_assoc,Nat.mul_comm,Nat.mul_assoc]
-            nth_rw 3 [Nat.mul_comm]
-            have h4 : M.numStateActions ≤ M.numStateActions * M.numStateActions ^ h'.length * M.S := by 
-                rw [Nat.mul_assoc]
-                apply Nat.le_mul_of_pos_right M.numStateActions (Nat.mul_pos (Nat.pow_pos M.numStateActions_pos) M.S_pos)
-            have h5 : 0 < M.numStateActions * M.numStateActions ^ h'.length * M.S  := 
-              calc 0 < M.numStateActions := M.numStateActions_pos
-                   _ ≤  M.numStateActions * M.numStateActions ^ h'.length * M.S := h4  
-            calc ↑n' * M.numStateActions + (↑a * M.S + ↑s) ≤ (M.S * M.numStateActions ^ h'.length - 1) * M.numStateActions + (↑a * M.S + ↑s) := by grw [h1]
-                 _ ≤ (M.S * M.numStateActions ^ h'.length - 1) * M.numStateActions + (M.numStateActions - 1) := by grw [h2]
-                 _ = M.S * M.numStateActions ^ h'.length * M.numStateActions - M.numStateActions + (M.numStateActions - 1) := by rw [Nat.sub_one_mul]
-                 _ = M.numStateActions * M.numStateActions ^ h'.length * M.S - M.numStateActions + (M.numStateActions - 1) := by qify; ring_nf -- commutativity?
-                 _ = M.numStateActions * M.numStateActions ^ h'.length * M.S - M.numStateActions + M.numStateActions - 1 := by 
-                        rw [Nat.add_sub_assoc M.numStateActions_pos (M.numStateActions * M.numStateActions ^ h'.length * M.S - M.numStateActions)]
-                 _ = M.numStateActions * M.numStateActions ^ h'.length * M.S + M.numStateActions - M.numStateActions - 1 := by rw [← Nat.sub_add_comm h4]
-                 _ = M.numStateActions * M.numStateActions ^ h'.length * M.S - 1 := by rw [Nat.add_sub_cancel_right]
-                 _ < M.numStateActions * M.numStateActions ^ h'.length * M.S := by exact Nat.sub_one_lt_of_lt h5
-                 _ = M.numStateActions^1 * M.numStateActions ^ h'.length * M.S := by simp 
-            ⟩
+        have h : a * M.S + s < M.numStateActions := by
+          unfold MDP.numStateActions
+          calc a * M.S + s < a * M.S + M.S := by
+                 grw [Nat.le_sub_one_of_lt s.2]
+                 exact Nat.add_lt_add_iff_left.mpr (Nat.sub_one_lt_of_lt  M.S_pos)
+               _ ≤ (M.A-1) * M.S + M.S := by grw [Nat.le_sub_one_of_lt a.2]
+               _ ≤ M.numStateActions := by
+                 unfold MDP.numStateActions
+                 rw [MDPLib.Nat.sub_one_mul_add_self]
+                 · rw [Nat.mul_comm]
+                 · exact M.A_pos 
+        ⟨n, by
+          have h1 : ↑n' ≤ M.numHist h'.length - 1 := Nat.le_sub_one_of_lt n'.2
+          have h2 : a * M.S + s ≤ M.numStateActions - 1 := Nat.le_sub_one_of_lt h 
+          unfold numHist at h1 ⊢
+          unfold Hist.length
+          subst n
+          rw [Nat.pow_add,←Nat.mul_assoc,Nat.mul_comm,Nat.mul_assoc]
+          nth_rw 3 [Nat.mul_comm]
+          have h4 : M.numStateActions ≤ M.numStateActions * M.numStateActions ^ h'.length * M.S := by 
+            rw [Nat.mul_assoc]
+            apply Nat.le_mul_of_pos_right M.numStateActions (Nat.mul_pos (Nat.pow_pos M.numStateActions_pos) M.S_pos)
+          have h5 : 0 < M.numStateActions * M.numStateActions ^ h'.length * M.S  := 
+            calc 0 < M.numStateActions := M.numStateActions_pos
+                 _ ≤  M.numStateActions * M.numStateActions ^ h'.length * M.S := h4  
+          calc ↑n' * M.numStateActions + (↑a * M.S + ↑s) ≤ (M.S * M.numStateActions ^ h'.length - 1) * M.numStateActions + (↑a * M.S + ↑s) := by grw [h1]
+               _ ≤ (M.S * M.numStateActions ^ h'.length - 1) * M.numStateActions + (M.numStateActions - 1) := by grw [h2]
+               _ = M.S * M.numStateActions ^ h'.length * M.numStateActions - M.numStateActions + (M.numStateActions - 1) := by rw [Nat.sub_one_mul]
+               _ = M.numStateActions * M.numStateActions ^ h'.length * M.S - M.numStateActions + (M.numStateActions - 1) := by qify; ring_nf -- commutativity?
+               _ = M.numStateActions * M.numStateActions ^ h'.length * M.S - M.numStateActions + M.numStateActions - 1 := by 
+                 rw [Nat.add_sub_assoc M.numStateActions_pos (M.numStateActions * M.numStateActions ^ h'.length * M.S - M.numStateActions)]
+               _ = M.numStateActions * M.numStateActions ^ h'.length * M.S + M.numStateActions - M.numStateActions - 1 := by rw [← Nat.sub_add_comm h4]
+               _ = M.numStateActions * M.numStateActions ^ h'.length * M.S - 1 := by rw [Nat.add_sub_cancel_right]
+               _ < M.numStateActions * M.numStateActions ^ h'.length * M.S := by exact Nat.sub_one_lt_of_lt h5
+               _ = M.numStateActions^1 * M.numStateActions ^ h'.length * M.S := by simp 
+          ⟩
 
 open Function 
 
@@ -390,8 +390,8 @@ theorem length_of_mem_histories (h : Hist M) (t : ℕ): ∀ h' ∈ (ℋ h t), h'
 @[simp]
 theorem length_foll_pos (h : Hist M) (a : M.Action) (s : M.State) : (h.foll a s).length > 0 := by simp 
 
-theorem length_foll (h : Hist M) (a : M.Action) (s : M.State) : (h.foll a s).length = h.length + 1 := 
-    by rewrite [Hist.length.eq_def]; exact Nat.add_comm 1 h.length
+theorem length_foll (h : Hist M) (a : M.Action) (s : M.State) : (h.foll a s).length = h.length + 1 := by
+  rewrite [Hist.length.eq_def]; exact Nat.add_comm 1 h.length
 
 /-- All histories of a given length  -/
 def MDP.historiesHorizon (M : MDP W) (t : ℕ) : Finset (Hist M) := 
@@ -402,21 +402,21 @@ def MDP.historiesHorizon (M : MDP W) (t : ℕ) : Finset (Hist M) :=
 section Fintype_props 
 
 theorem mem_historiesHorizon (t : ℕ) (h : M.HistOfLength t) : h.val ∈ M.historiesHorizon t := by
-    induction t 
-    case zero =>
-      obtain ⟨h, ht⟩ := h
-      cases h with
-        | init s => simpa [MDP.historiesHorizon] using ⟨s, ⟨M.inS s, rfl⟩⟩
-        | foll h s a => exfalso; simp_all 
-    case succ t' ih =>
-      obtain ⟨h, ht⟩ := h
-      unfold MDP.historiesHorizon at ⊢ 
-      cases h with 
-        | init s => exfalso; simp_all
-        | foll h s a =>
-          rewrite [length_foll] at ht 
-          have ih1 := ih ⟨h, Nat.succ_inj.mp ht⟩ 
-          simp_all [tupleToHistEmbedding, MDP.tupleToHist, M.inS, M.inA] 
+  induction t 
+  case zero =>
+    obtain ⟨h, ht⟩ := h
+    cases h with
+      | init s => simpa [MDP.historiesHorizon] using ⟨s, ⟨M.inS s, rfl⟩⟩
+      | foll h s a => exfalso; simp_all 
+  case succ t' ih =>
+    obtain ⟨h, ht⟩ := h
+    unfold MDP.historiesHorizon at ⊢ 
+    cases h with 
+      | init s => exfalso; simp_all
+      | foll h s a =>
+        rewrite [length_foll] at ht 
+        have ih1 := ih ⟨h, Nat.succ_inj.mp ht⟩ 
+        simp_all [tupleToHistEmbedding, MDP.tupleToHist, M.inS, M.inA] 
 
 /-- Shows that there are no extra histories in the finset -/
 theorem length_eq_of_mem_historiesHorizon (t : ℕ) (h : Hist M) (hh : h ∈ M.historiesHorizon t) : h.length = t := by 
@@ -446,11 +446,11 @@ def MDP.historiesHorizonT (M : MDP W) (t : ℕ) : Finset (M.HistOfLength t) :=
     H.attach.map ⟨f, finj⟩
 
 theorem mem_historiesHorizonT (t : ℕ) (h : M.HistOfLength t) : h ∈ M.historiesHorizonT t := by 
-    unfold MDP.historiesHorizonT
-    extract_lets H f finj 
-    apply Finset.mem_map.mpr 
-    use ⟨h.1, mem_historiesHorizon t h⟩
-    exact ⟨Finset.mem_attach _ _, rfl⟩
+  unfold MDP.historiesHorizonT
+  extract_lets H f finj 
+  apply Finset.mem_map.mpr 
+  use ⟨h.1, mem_historiesHorizon t h⟩
+  exact ⟨Finset.mem_attach _ _, rfl⟩
     
 instance (M : MDP W) (t : ℕ) : Fintype (M.HistOfLength t) where 
     elems := M.historiesHorizonT t  

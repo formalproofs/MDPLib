@@ -47,20 +47,20 @@ theorem inv_one_sub_nonneg (hp : IsProb p) : 0 ≤ (1-p)⁻¹ := by simp_all
 -- NOTE: could use Convex.min_le_combo, ..., but that just comlicates the argument
 
 theorem left_le_combo_of_le (hp : IsProb p) (h : x ≤ y) : x ≤ p * x + (1-p) * y := by
-        have h2 := mul_le_mul_of_nonneg_left h hp.one_sub.1
-        linarith
+  have h2 := mul_le_mul_of_nonneg_left h hp.one_sub.1
+  linarith
 
 theorem right_le_combo_of_ge (hp : IsProb p) (h : y ≤ x) : y ≤ p * x + (1-p) * y := by
-        have h2 := mul_le_mul_of_nonneg_left h hp.1
-        linarith
+  have h2 := mul_le_mul_of_nonneg_left h hp.1
+  linarith
 
 theorem combo_le_left_of_ge (hp : IsProb p) (h : y ≤ x) : p * x + (1-p) * y ≤ x := by
-        have h2 := mul_le_mul_of_nonneg_left h hp.one_sub.1
-        linarith
+  have h2 := mul_le_mul_of_nonneg_left h hp.one_sub.1
+  linarith
 
 theorem combo_le_right_of_le (hp : IsProb p) (h : x ≤ y) : p * x + (1-p) * y ≤ y := by
-        have h2 : p * x ≤ p * y := mul_le_mul_of_nonneg_left h hp.1
-        linarith
+  have h2 : p * x ≤ p * y := mul_le_mul_of_nonneg_left h hp.1
+  linarith
 
 end IsProb
 
